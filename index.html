@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,17 +7,17 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
-      darkMode: 'class',
       theme: {
         extend: {
           colors: {
             brand: {
-              base: '#0b0f19',
-              surface: '#131b2e',
-              cyan: '#22d3ee',
-              amber: '#fbbf24',
-              text: '#f1f5f9',
-              muted: '#94a3b8',
+              base: '#FFFFFF',
+              surface: '#FFFFFF',
+              subtle: '#F4F4F4',
+              border: '#D4D4D4',
+              ink: '#555555',
+              muted: '#767676',
+              accent: '#555555',
             },
           },
           fontFamily: {
@@ -34,8 +34,8 @@
   <script src="https://www.youtube.com/iframe_api"></script>
   <style>
     body {
-      background-color: #0b0f19;
-      color: #f1f5f9;
+      background-color: #FFFFFF;
+      color: #555555;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
     }
     .no-scrollbar::-webkit-scrollbar {
@@ -47,7 +47,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+<body class="min-h-screen antialiased selection:bg-[#555555]/15 selection:text-[#555555]">
   <div id="root"></div>
 
   <script type="text/babel">
@@ -167,7 +167,7 @@
     ];
 
     const FOCUS_RING =
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-brand-base';
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#555555] focus-visible:ring-offset-2 focus-visible:ring-offset-white';
 
     let sharedAudioCtx = null;
     function getAudioContext() {
@@ -338,20 +338,20 @@
     function OutcomeBadge({ outcome }) {
       if (outcome === 'easy') {
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase bg-emerald-950/70 text-emerald-300 border border-emerald-700/60">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-300">
             ▲ Easy
           </span>
         );
       }
       if (outcome === 'missed') {
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase bg-rose-950/70 text-rose-300 border border-rose-700/60">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-50 text-rose-700 border border-rose-300">
             ▼ Missed
           </span>
         );
       }
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-950/60 text-brand-amber border border-amber-700/60">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-50 text-amber-800 border border-amber-300">
           ● Just Right
         </span>
       );
@@ -361,7 +361,7 @@
       const chronological = useMemo(() => [...entries].sort((a, b) => a.id - b.id), [entries]);
       if (chronological.length < 2) {
         return (
-          <div className="bg-brand-base rounded-lg p-2.5 border border-slate-800 text-[11px] text-slate-500 text-center">
+          <div className="bg-brand-subtle rounded-lg p-2.5 border border-brand-border text-[11px] text-brand-muted text-center">
             Log at least 2 sessions for this exercise to unlock its trend line.
           </div>
         );
@@ -394,10 +394,10 @@
       const repPoints = reps.map((v, i) => `${xFor(i)},${yForRep(v)}`).join(' ');
 
       return (
-        <div className="bg-brand-base rounded-xl p-3 border border-slate-800 space-y-1.5">
+        <div className="bg-brand-subtle rounded-xl p-3 border border-brand-border space-y-1.5">
           <div className="flex items-center justify-between text-[10px] font-mono">
-            <span className="text-brand-cyan font-bold">● Load ({loads[0]} → {loads[loads.length - 1]} lbs)</span>
-            <span className="text-brand-amber font-bold">● Reps ({reps[0]} → {reps[reps.length - 1]})</span>
+            <span className="text-brand-ink font-bold">● Load ({loads[0]} → {loads[loads.length - 1]} lbs)</span>
+            <span className="text-brand-muted font-bold">● Reps ({reps[0]} → {reps[reps.length - 1]})</span>
           </div>
           <svg
             viewBox={`0 0 ${width} ${height}`}
@@ -405,15 +405,15 @@
             role="img"
             aria-label="Progression sparkline for working load and total reps"
           >
-            <polyline fill="none" stroke="#fbbf24" strokeWidth="2" strokeDasharray="3 2" strokeLinecap="round" strokeLinejoin="round" points={repPoints} opacity="0.85" />
-            <polyline fill="none" stroke="#22d3ee" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={loadPoints} />
+            <polyline fill="none" stroke="#999999" strokeWidth="2" strokeDasharray="3 2" strokeLinecap="round" strokeLinejoin="round" points={repPoints} />
+            <polyline fill="none" stroke="#555555" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={loadPoints} />
             {chronological.map((entry, i) => {
               const dotColor =
                 entry.rpeOutcome === 'easy'
-                  ? '#34d399'
+                  ? '#15803d'
                   : entry.rpeOutcome === 'missed'
-                  ? '#fb7185'
-                  : '#fbbf24';
+                  ? '#be123c'
+                  : '#555555';
               return (
                 <circle
                   key={entry.id}
@@ -421,13 +421,13 @@
                   cy={yForLoad(loads[i])}
                   r="3.5"
                   fill={dotColor}
-                  stroke="#0b0f19"
+                  stroke="#FFFFFF"
                   strokeWidth="1.5"
                 />
               );
             })}
           </svg>
-          <div className="flex justify-between text-[9px] text-slate-500 font-mono">
+          <div className="flex justify-between text-[9px] text-brand-muted font-mono">
             <span>{new Date(chronological[0].id).toLocaleDateString()}</span>
             <span>{chronological.length} sessions</span>
             <span>{new Date(chronological[chronological.length - 1].id).toLocaleDateString()}</span>
@@ -492,7 +492,6 @@
       const [tgLevel, setTgLevel] = useState(5);
       const [selectedBand, setSelectedBand] = useState('none');
 
-      // Keep tgLevel clamped when switching between machines
       useEffect(() => {
         if (tgLevel > activeMachine.levels.length) {
           setTgLevel(activeMachine.levels.length);
@@ -891,9 +890,9 @@
         if (!prev) return null;
         const loadDiff = parseNumericLoad(log) - parseNumericLoad(prev);
         const repDiff = (log.totalReps || 0) - (prev.totalReps || 0);
-        if (loadDiff > 0) return { text: `▲ +${loadDiff} lbs`, cls: 'text-emerald-300 bg-emerald-950/60 border-emerald-700/50' };
-        if (repDiff > 0) return { text: `▲ +${repDiff} reps`, cls: 'text-brand-cyan bg-cyan-950/60 border-cyan-700/50' };
-        if (loadDiff === 0 && repDiff === 0) return { text: '= Matched', cls: 'text-slate-300 bg-slate-800 border-slate-700' };
+        if (loadDiff > 0) return { text: `▲ +${loadDiff} lbs`, cls: 'text-emerald-700 bg-emerald-50 border-emerald-300' };
+        if (repDiff > 0) return { text: `▲ +${repDiff} reps`, cls: 'text-brand-ink bg-brand-subtle border-brand-border' };
+        if (loadDiff === 0 && repDiff === 0) return { text: '= Matched', cls: 'text-brand-muted bg-brand-subtle border-brand-border' };
         return null;
       };
 
@@ -909,12 +908,12 @@
       );
 
       return (
-        <div className="max-w-2xl mx-auto p-3.5 pb-20">
+        <div className="max-w-2xl mx-auto p-4 pb-20 bg-white text-[#555555]">
           {/* App Header */}
           <header className="mb-3 flex justify-between items-center gap-2">
             <div>
-              <h1 className="text-xl font-black tracking-tight text-brand-cyan leading-none">KINETICFORGE</h1>
-              <p className="text-[11px] text-brand-muted mt-0.5">{activeMachine.shortName} + Serious Steel Engine</p>
+              <h1 className="text-xl font-black tracking-tight text-[#555555] leading-none">KINETICFORGE</h1>
+              <p className="text-xs text-[#767676] mt-0.5">{activeMachine.shortName} + Serious Steel Engine</p>
             </div>
             <button
               type="button"
@@ -923,10 +922,10 @@
                 unlockAudio();
                 setIsMuted((prev) => !prev);
               }}
-              className={`px-2.5 py-1 rounded text-[11px] font-bold border ${FOCUS_RING} ${
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border ${FOCUS_RING} ${
                 isMuted
-                  ? 'bg-rose-950/60 text-rose-300 border-rose-700/60'
-                  : 'bg-brand-surface text-brand-cyan border-slate-700'
+                  ? 'bg-rose-50 text-rose-700 border-rose-300'
+                  : 'bg-white text-[#555555] border-[#555555]'
               }`}
             >
               {isMuted ? 'Muted' : 'Sound On'}
@@ -934,26 +933,26 @@
           </header>
 
           {/* Sticky Mini Status Bar + 5-Tab Navigation */}
-          <div className="sticky top-0 z-30 bg-brand-base/95 backdrop-blur pt-1 pb-3 space-y-2 border-b border-slate-800/80 mb-4">
-            <div className="flex items-center justify-between gap-2 bg-brand-surface px-3 py-1.5 rounded-lg border border-slate-700/60 text-xs">
-              <span className="font-bold text-brand-text truncate">{activeExercise.name}</span>
+          <div className="sticky top-0 z-30 bg-white/95 backdrop-blur pt-1 pb-3 space-y-2 border-b border-brand-border mb-4">
+            <div className="flex items-center justify-between gap-2 bg-brand-subtle px-3.5 py-2 rounded-full border border-brand-border text-xs">
+              <span className="font-bold text-[#555555] truncate">{activeExercise.name}</span>
               <div className="flex items-center gap-2 shrink-0">
                 {isResting && (
                   <button
                     type="button"
                     onClick={() => setActiveTab('minisets')}
-                    className="px-2 py-0.5 rounded bg-brand-cyan text-brand-base font-mono font-black text-[11px] animate-pulse"
+                    className="px-2.5 py-0.5 rounded-full bg-[#555555] text-white font-mono font-black text-[11px] animate-pulse"
                   >
                     {restTimer}s
                   </button>
                 )}
-                <span className="font-mono font-bold text-brand-amber text-[11px]">
+                <span className="font-mono font-bold text-[#555555] text-[11px]">
                   L{tgLevel}{usePulleys ? 'P' : ''} • {totalLoad} lbs
                 </span>
               </div>
             </div>
 
-            <nav aria-label="Workout steps" className="grid grid-cols-5 gap-1 bg-brand-surface p-1 rounded-xl border border-slate-700/50">
+            <nav aria-label="Workout steps" className="grid grid-cols-5 gap-1.5 bg-brand-subtle p-1.5 rounded-full border border-brand-border">
               {TABS.map((t) => {
                 const isActive = activeTab === t.id;
                 return (
@@ -962,13 +961,13 @@
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setActiveTab(t.id)}
-                    className={`py-2 px-1 rounded-lg text-[10px] sm:text-xs font-black transition-all flex flex-col items-center leading-tight ${FOCUS_RING} ${
+                    className={`py-2 px-1 rounded-full text-[10px] sm:text-xs font-black transition-all flex flex-col items-center leading-tight ${FOCUS_RING} ${
                       isActive
-                        ? 'bg-brand-cyan text-brand-base shadow-md'
-                        : 'text-brand-muted hover:text-brand-text'
+                        ? 'bg-[#555555] text-white shadow-sm'
+                        : 'text-[#555555] hover:bg-white'
                     }`}
                   >
-                    <span className={`text-[9px] font-mono ${isActive ? 'text-brand-base/80' : 'text-slate-500'}`}>
+                    <span className={`text-[9px] font-mono ${isActive ? 'text-white/80' : 'text-[#767676]'}`}>
                       {t.step}
                     </span>
                     <span>{t.label}</span>
@@ -981,18 +980,18 @@
           {/* TAB 1: PICK & ADD CUSTOM YOUTUBE EXERCISE */}
           {activeTab === 'pick' && (
             <main className="space-y-4">
-              <section className="bg-brand-surface p-4 rounded-xl border border-slate-700/50 space-y-3">
+              <section className="bg-white p-4 rounded-2xl border border-brand-border space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-xs font-bold text-brand-muted uppercase tracking-wider">
+                  <h2 className="text-xs font-bold text-[#555555] uppercase tracking-wider">
                     Custom YouTube Exercises ({exercises.length})
                   </h2>
                   <button
                     type="button"
                     onClick={() => setShowAddForm((prev) => !prev)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase ${FOCUS_RING} ${
+                    className={`px-4 py-1.5 rounded-full text-xs font-black uppercase ${FOCUS_RING} ${
                       showAddForm
-                        ? 'bg-slate-800 text-brand-muted border border-slate-700'
-                        : 'bg-brand-cyan text-brand-base'
+                        ? 'bg-brand-subtle text-[#555555] border border-brand-border'
+                        : 'bg-[#555555] text-white'
                     }`}
                   >
                     {showAddForm ? 'Close Form' : '+ Add YouTube Link'}
@@ -1000,7 +999,7 @@
                 </div>
 
                 {showAddForm && (
-                  <form onSubmit={handleSaveCustomExercise} className="space-y-3 pt-2 border-t border-slate-800">
+                  <form onSubmit={handleSaveCustomExercise} className="space-y-3 pt-3 border-t border-brand-border">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <input
                         type="text"
@@ -1008,12 +1007,12 @@
                         placeholder="Exercise name (e.g., Seated Row)"
                         value={newName}
                         onChange={(e) => setNewName(e.target.value)}
-                        className={`bg-brand-base border border-slate-700 rounded-lg px-3 py-2 text-xs text-brand-text ${FOCUS_RING}`}
+                        className={`bg-white border border-brand-border rounded-xl px-3 py-2 text-xs text-[#555555] ${FOCUS_RING}`}
                       />
                       <select
                         value={newCategory}
                         onChange={(e) => setNewCategory(e.target.value)}
-                        className={`bg-brand-base border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-brand-text ${FOCUS_RING}`}
+                        className={`bg-white border border-brand-border rounded-xl px-3 py-2 text-xs font-bold text-[#555555] ${FOCUS_RING}`}
                       >
                         {MUSCLE_GROUPS.filter((g) => g !== 'ALL').map((g) => (
                           <option key={g} value={g}>{g}</option>
@@ -1026,11 +1025,11 @@
                       placeholder="Paste YouTube URL (youtu.be or youtube.com)"
                       value={newVideoUrl}
                       onChange={(e) => setNewVideoUrl(e.target.value)}
-                      className={`w-full bg-brand-base border border-slate-700 rounded-lg px-3 py-2 text-xs text-brand-text ${FOCUS_RING}`}
+                      className={`w-full bg-white border border-brand-border rounded-xl px-3 py-2 text-xs text-[#555555] ${FOCUS_RING}`}
                     />
 
                     {previewParsed.videoId && (
-                      <div className="space-y-2 bg-brand-base p-2.5 rounded-xl border border-slate-800">
+                      <div className="space-y-2 bg-brand-subtle p-2.5 rounded-xl border border-brand-border">
                         <div className="aspect-video w-full rounded-lg overflow-hidden bg-black">
                           <div id="custom-yt-player" className="w-full h-full"></div>
                         </div>
@@ -1038,20 +1037,20 @@
                           <button
                             type="button"
                             onClick={handleGrabTimestamp}
-                            className={`px-3 py-1.5 bg-brand-amber text-brand-base font-black text-xs rounded-lg uppercase ${FOCUS_RING}`}
+                            className={`px-3.5 py-1.5 bg-[#555555] text-white font-black text-xs rounded-full uppercase ${FOCUS_RING}`}
                           >
                             Grab Current Timestamp
                           </button>
-                          <div className="flex items-center gap-1.5 text-xs font-mono text-brand-cyan">
+                          <div className="flex items-center gap-1.5 text-xs font-mono text-[#555555]">
                             <span>Start:</span>
                             <input
                               type="number"
                               min="0"
                               value={newStartSec}
                               onChange={(e) => setNewStartSec(Math.max(0, Number(e.target.value) || 0))}
-                              className="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-center text-xs"
+                              className="w-16 bg-white border border-brand-border rounded-lg px-1.5 py-1 text-center text-xs text-[#555555]"
                             />
-                            <span className="text-slate-400">({formatSecToLabel(newStartSec)})</span>
+                            <span className="text-[#767676]">({formatSecToLabel(newStartSec)})</span>
                           </div>
                         </div>
                       </div>
@@ -1062,12 +1061,12 @@
                       placeholder="Equipment or quick form cue (optional)"
                       value={newNotes}
                       onChange={(e) => setNewNotes(e.target.value)}
-                      className={`w-full bg-brand-base border border-slate-700 rounded-lg px-3 py-2 text-xs text-brand-text ${FOCUS_RING}`}
+                      className={`w-full bg-white border border-brand-border rounded-xl px-3 py-2 text-xs text-[#555555] ${FOCUS_RING}`}
                     />
 
                     <button
                       type="submit"
-                      className={`w-full py-2.5 bg-brand-cyan hover:bg-cyan-400 text-brand-base font-black text-xs rounded-lg uppercase tracking-wider ${FOCUS_RING}`}
+                      className={`w-full py-3 bg-[#555555] hover:bg-[#444444] text-white font-black text-xs rounded-full uppercase tracking-wider ${FOCUS_RING}`}
                     >
                       Save Exercise to Library
                     </button>
@@ -1075,47 +1074,51 @@
                 )}
               </section>
 
-              <section className="bg-brand-surface p-4 rounded-xl border border-slate-700/50 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <h2 className="text-xs font-bold text-brand-muted uppercase tracking-wider">Filter & Search</h2>
+              {/* Larger Circular Muscle Group Filter & Search */}
+              <section className="bg-white p-4 rounded-2xl border border-brand-border space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <h2 className="text-sm font-black text-[#555555] uppercase tracking-wider">Filter & Search</h2>
                   <input
                     type="search"
                     aria-label="Search exercises"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search saved exercises..."
-                    className={`w-full sm:w-48 bg-brand-base border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-brand-text ${FOCUS_RING}`}
+                    className={`w-full sm:w-56 bg-brand-subtle border border-brand-border rounded-full px-4 py-2 text-sm text-[#555555] ${FOCUS_RING}`}
                   />
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {MUSCLE_GROUPS.map((group) => (
-                    <button
-                      key={group}
-                      type="button"
-                      aria-pressed={selectedMuscle === group}
-                      onClick={() => setSelectedMuscle(group)}
-                      className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${FOCUS_RING} ${
-                        selectedMuscle === group
-                          ? 'bg-brand-cyan text-brand-base'
-                          : 'bg-brand-base text-brand-muted border border-slate-800 hover:border-slate-700'
-                      }`}
-                    >
-                      {group}
-                    </button>
-                  ))}
+                <div className="flex flex-wrap gap-2.5 justify-center sm:justify-start">
+                  {MUSCLE_GROUPS.map((group) => {
+                    const isSelected = selectedMuscle === group;
+                    return (
+                      <button
+                        key={group}
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => setSelectedMuscle(group)}
+                        className={`min-h-[56px] px-5 py-2.5 rounded-full text-xs sm:text-sm font-black tracking-wide transition-all border-2 ${FOCUS_RING} ${
+                          isSelected
+                            ? 'bg-[#555555] text-white border-[#555555] shadow-sm'
+                            : 'bg-white text-[#555555] border-brand-border hover:border-[#555555]'
+                        }`}
+                      >
+                        {group}
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
 
-              <section className="bg-brand-surface p-4 rounded-xl border border-slate-700/50 space-y-3">
+              <section className="bg-white p-4 rounded-2xl border border-brand-border space-y-3">
                 <div className="flex justify-between items-center">
-                  <h2 className="text-xs font-bold text-brand-muted uppercase tracking-wider">Tap to Select & Configure</h2>
-                  <span className="text-[11px] font-bold text-brand-cyan">{filteredExercises.length} Available</span>
+                  <h2 className="text-xs font-bold text-[#555555] uppercase tracking-wider">Tap to Select & Configure</h2>
+                  <span className="text-xs font-bold text-[#555555]">{filteredExercises.length} Available</span>
                 </div>
 
                 {filteredExercises.length === 0 ? (
-                  <div className="text-center py-8 bg-brand-base rounded-xl border border-slate-800 space-y-1">
-                    <p className="text-xs font-bold text-brand-muted">No exercises saved yet.</p>
-                    <p className="text-[11px] text-slate-500">Use the form above to add your own YouTube exercise links.</p>
+                  <div className="text-center py-8 bg-brand-subtle rounded-xl border border-brand-border space-y-1">
+                    <p className="text-xs font-bold text-[#555555]">No exercises saved yet.</p>
+                    <p className="text-[11px] text-[#767676]">Use the form above to add your own YouTube exercise links.</p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
@@ -1130,33 +1133,31 @@
                           tabIndex={0}
                           onClick={() => handleSelectExercise(ex.id, true)}
                           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleSelectExercise(ex.id, true); }}
-                          className={`text-left rounded-xl border overflow-hidden p-2 flex flex-col justify-between transition-colors cursor-pointer ${FOCUS_RING} ${
+                          className={`text-left rounded-2xl border-2 overflow-hidden p-2 flex flex-col justify-between transition-colors cursor-pointer bg-white ${FOCUS_RING} ${
                             isSelected
-                              ? 'bg-brand-base border-brand-cyan ring-2 ring-brand-cyan/60'
-                              : 'bg-brand-base border-slate-800 hover:border-slate-700'
+                              ? 'border-[#555555] shadow-sm'
+                              : 'border-brand-border hover:border-[#555555]'
                           }`}
                         >
-                          <div className="relative w-full rounded-lg overflow-hidden mb-2 bg-slate-900 aspect-video">
+                          <div className="relative w-full rounded-xl overflow-hidden mb-2 bg-brand-subtle aspect-video">
                             {thumbnailUrl ? (
                               <img src={thumbnailUrl} alt="" className="w-full h-full object-cover" loading="lazy" />
                             ) : (
-                              <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-slate-500">
+                              <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-[#767676]">
                                 No Thumbnail
                               </div>
                             )}
                             {lastExLog && (
-                              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-950/90 border border-slate-700">
-                                {lastExLog.rpeOutcome === 'easy' ? (
-                                  <span className="text-emerald-300">▲ L{lastExLog.recommendedLevel || lastExLog.tgLevel}</span>
-                                ) : lastExLog.rpeOutcome === 'missed' ? (
-                                  <span className="text-rose-300">▼ L{lastExLog.recommendedLevel || lastExLog.tgLevel}</span>
-                                ) : (
-                                  <span className="text-brand-amber">● L{lastExLog.recommendedLevel || lastExLog.tgLevel}</span>
-                                )}
+                              <span className="absolute top-1 left-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-white/95 border border-brand-border text-[#555555]">
+                                {lastExLog.rpeOutcome === 'easy'
+                                  ? `▲ L${lastExLog.recommendedLevel || lastExLog.tgLevel}`
+                                  : lastExLog.rpeOutcome === 'missed'
+                                  ? `▼ L${lastExLog.recommendedLevel || lastExLog.tgLevel}`
+                                  : `● L${lastExLog.recommendedLevel || lastExLog.tgLevel}`}
                               </span>
                             )}
                             {!lastExLog && completedExerciseIds.has(ex.id) && (
-                              <span className="absolute top-1 left-1 bg-emerald-500 text-brand-base text-[9px] font-black px-1.5 py-0.5 rounded uppercase">
+                              <span className="absolute top-1 left-1 bg-[#555555] text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
                                 ✓ Logged
                               </span>
                             )}
@@ -1164,16 +1165,16 @@
                               type="button"
                               aria-label={`Delete ${ex.name}`}
                               onClick={(e) => handleDeleteExercise(ex.id, e)}
-                              className="absolute top-1 right-1 bg-slate-950/85 text-slate-400 hover:text-rose-400 text-[10px] font-bold px-1.5 py-0.5 rounded"
+                              className="absolute top-1 right-1 bg-white/90 text-[#555555] hover:text-rose-600 text-[10px] font-bold w-6 h-6 rounded-full flex items-center justify-center border border-brand-border"
                             >
                               ✕
                             </button>
                           </div>
                           <div>
-                            <span className={`text-xs font-bold line-clamp-2 block ${isSelected ? 'text-brand-cyan' : 'text-brand-text'}`}>
+                            <span className="text-xs font-bold line-clamp-2 block text-[#555555]">
                               {ex.name}
                             </span>
-                            <span className="text-[10px] text-brand-muted font-mono">{ex.timestampLabel}</span>
+                            <span className="text-[10px] text-[#767676] font-mono">{ex.timestampLabel}</span>
                           </div>
                         </div>
                       );
@@ -1189,26 +1190,26 @@
             <main className="space-y-4">
               {lastLogForActive && (
                 <section
-                  className={`p-3.5 rounded-xl border space-y-2 ${
+                  className={`p-3.5 rounded-2xl border space-y-2 ${
                     lastLogForActive.rpeOutcome === 'easy'
-                      ? 'bg-emerald-950/40 border-emerald-700/70'
+                      ? 'bg-emerald-50 border-emerald-300'
                       : lastLogForActive.rpeOutcome === 'missed'
-                      ? 'bg-rose-950/40 border-rose-700/70'
-                      : 'bg-amber-950/40 border-amber-700/70'
+                      ? 'bg-rose-50 border-rose-300'
+                      : 'bg-brand-subtle border-brand-border'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <OutcomeBadge outcome={lastLogForActive.rpeOutcome} />
-                      <span className="text-xs font-bold text-brand-text">Last Session Coach</span>
+                      <span className="text-xs font-bold text-[#555555]">Last Session Coach</span>
                     </div>
-                    <span className="text-[11px] font-mono text-brand-muted">
+                    <span className="text-[11px] font-mono text-[#767676]">
                       Was L{lastLogForActive.tgLevel || '?'} • {lastLogForActive.totalReps} reps
                     </span>
                   </div>
-                  <p className="text-xs text-brand-text leading-snug">
+                  <p className="text-xs text-[#555555] leading-snug">
                     Recommended today:{' '}
-                    <strong className="text-brand-cyan">{lastLogForActive.targetNote || `L${lastLogForActive.recommendedLevel}`}</strong>
+                    <strong>{lastLogForActive.targetNote || `L${lastLogForActive.recommendedLevel}`}</strong>
                   </p>
                   {lastLogForActive.recommendedLevel &&
                     (tgLevel !== lastLogForActive.recommendedLevel || selectedBand !== (lastLogForActive.recommendedBandId || 'none')) && (
@@ -1218,7 +1219,7 @@
                           setTgLevel(Math.min(activeMachine.levels.length, lastLogForActive.recommendedLevel));
                           setSelectedBand(lastLogForActive.recommendedBandId || 'none');
                         }}
-                        className={`px-3 py-1.5 rounded-lg bg-brand-cyan text-brand-base text-xs font-black uppercase ${FOCUS_RING}`}
+                        className={`px-4 py-1.5 rounded-full bg-[#555555] text-white text-xs font-black uppercase ${FOCUS_RING}`}
                       >
                         Apply Recommended Load
                       </button>
@@ -1226,18 +1227,17 @@
                 </section>
               )}
 
-              <section className="bg-brand-surface p-4 rounded-xl border border-slate-700/50 space-y-4">
-                {/* Machine Selector */}
+              <section className="bg-white p-4 rounded-2xl border border-brand-border space-y-4">
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
-                    <label htmlFor="machine-select" className="text-xs font-bold text-brand-text">Gliding Board Machine:</label>
-                    <span className="text-[10px] font-mono text-brand-muted">{activeMachine.maxWeightNote}</span>
+                    <label htmlFor="machine-select" className="text-xs font-bold text-[#555555]">Gliding Board Machine:</label>
+                    <span className="text-[10px] font-mono text-[#767676]">{activeMachine.maxWeightNote}</span>
                   </div>
                   <select
                     id="machine-select"
                     value={machineId}
                     onChange={(e) => setMachineId(e.target.value)}
-                    className={`w-full bg-brand-base border border-slate-700 rounded-lg p-2.5 text-xs font-bold text-brand-cyan ${FOCUS_RING}`}
+                    className={`w-full bg-brand-subtle border border-brand-border rounded-xl p-2.5 text-xs font-bold text-[#555555] ${FOCUS_RING}`}
                   >
                     {GLIDER_MACHINES.map((m) => (
                       <option key={m.id} value={m.id}>{m.name}</option>
@@ -1245,10 +1245,9 @@
                   </select>
                 </div>
 
-                {/* Pulley Ratio & Body Weight */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="flex justify-between items-center bg-brand-base p-2.5 rounded-lg border border-slate-800">
-                    <label htmlFor="bw-input" className="text-xs font-bold text-brand-muted">Body Weight:</label>
+                  <div className="flex justify-between items-center bg-brand-subtle p-2.5 rounded-xl border border-brand-border">
+                    <label htmlFor="bw-input" className="text-xs font-bold text-[#555555]">Body Weight:</label>
                     <div className="flex items-center gap-1">
                       <input
                         id="bw-input"
@@ -1258,9 +1257,9 @@
                         onChange={(e) => {
                           if (e.target.value === '' || /^\d*$/.test(e.target.value)) setUserBodyWeightStr(e.target.value);
                         }}
-                        className={`w-16 bg-slate-900 border border-slate-700 text-center rounded text-xs font-mono font-bold text-brand-cyan p-1 ${FOCUS_RING}`}
+                        className={`w-16 bg-white border border-brand-border text-center rounded-lg text-xs font-mono font-bold text-[#555555] p-1 ${FOCUS_RING}`}
                       />
-                      <span className="text-xs text-brand-muted font-bold">lbs</span>
+                      <span className="text-xs text-[#767676] font-bold">lbs</span>
                     </div>
                   </div>
 
@@ -1268,10 +1267,10 @@
                     type="button"
                     aria-pressed={usePulleys}
                     onClick={() => setUsePulleys((prev) => !prev)}
-                    className={`p-2.5 rounded-lg border text-xs font-bold flex items-center justify-between ${FOCUS_RING} ${
+                    className={`p-2.5 rounded-xl border-2 text-xs font-bold flex items-center justify-between ${FOCUS_RING} ${
                       usePulleys
-                        ? 'bg-cyan-950/50 border-brand-cyan text-brand-cyan'
-                        : 'bg-brand-base border-slate-800 text-brand-muted'
+                        ? 'bg-[#555555] border-[#555555] text-white'
+                        : 'bg-white border-brand-border text-[#555555]'
                     }`}
                   >
                     <span>Cable Pulleys</span>
@@ -1281,13 +1280,12 @@
                   </button>
                 </div>
 
-                {/* Incline Level Selector */}
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
-                    <label htmlFor="tg-select" className="text-xs font-bold text-brand-text">
+                    <label htmlFor="tg-select" className="text-xs font-bold text-[#555555]">
                       Incline Level (1–{activeMachine.levels.length}):
                     </label>
-                    <span className="text-xs font-mono font-black text-brand-amber">
+                    <span className="text-xs font-mono font-black text-[#555555]">
                       L{tgLevel} ({Math.round(effectivePct * 1000) / 10}% = {glideboardLoad} lbs)
                     </span>
                   </div>
@@ -1295,7 +1293,7 @@
                     id="tg-select"
                     value={tgLevel}
                     onChange={(e) => setTgLevel(Number(e.target.value))}
-                    className={`w-full bg-brand-base border border-slate-700 rounded-lg p-2.5 text-xs font-bold text-brand-text ${FOCUS_RING}`}
+                    className={`w-full bg-brand-subtle border border-brand-border rounded-xl p-2.5 text-xs font-bold text-[#555555] ${FOCUS_RING}`}
                   >
                     {activeMachine.levels.map((lvl) => {
                       const pct = usePulleys ? lvl.bodyWeightPct * 0.5 : lvl.bodyWeightPct;
@@ -1308,17 +1306,16 @@
                   </select>
                 </div>
 
-                {/* Band Selector */}
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
-                    <label htmlFor="band-select" className="text-xs font-bold text-brand-text">Serious Steel Band:</label>
-                    <span className="text-xs font-mono font-black text-brand-cyan">+{selectedBandObj.tension} lbs Peak</span>
+                    <label htmlFor="band-select" className="text-xs font-bold text-[#555555]">Serious Steel Band:</label>
+                    <span className="text-xs font-mono font-black text-[#555555]">+{selectedBandObj.tension} lbs Peak</span>
                   </div>
                   <select
                     id="band-select"
                     value={selectedBand}
                     onChange={(e) => setSelectedBand(e.target.value)}
-                    className={`w-full bg-brand-base border border-slate-700 rounded-lg p-2.5 text-xs font-bold text-brand-text ${FOCUS_RING}`}
+                    className={`w-full bg-brand-subtle border border-brand-border rounded-xl p-2.5 text-xs font-bold text-[#555555] ${FOCUS_RING}`}
                   >
                     {BAND_OPTIONS.map((b) => (
                       <option key={b.id} value={b.id}>{b.label}</option>
@@ -1326,17 +1323,16 @@
                   </select>
                 </div>
 
-                {/* Effective Load Bar Chart */}
-                <div className="bg-brand-base p-3.5 rounded-xl border border-slate-800 space-y-2">
+                <div className="bg-brand-subtle p-3.5 rounded-2xl border border-brand-border space-y-2">
                   <div className="flex justify-between items-center text-[11px] font-mono">
-                    <span className="text-brand-muted uppercase font-bold">
+                    <span className="text-[#555555] uppercase font-bold">
                       {activeMachine.shortName} Load Curve {usePulleys ? '(Pulleys)' : '(Direct)'}
                     </span>
-                    <span className="text-brand-cyan font-black text-xs">Total: {totalLoad} lbs</span>
+                    <span className="text-[#555555] font-black text-xs">Total: {totalLoad} lbs</span>
                   </div>
                   <div className="overflow-x-auto no-scrollbar">
                     <div
-                      className="relative h-32 flex items-end justify-between pt-5 px-0.5 border-b border-slate-800 gap-0.5"
+                      className="relative h-32 flex items-end justify-between pt-5 px-0.5 border-b border-brand-border gap-1"
                       style={{ minWidth: activeMachine.levels.length > 12 ? `${activeMachine.levels.length * 28}px` : '100%' }}
                     >
                       {activeMachine.levels.map((l) => {
@@ -1361,24 +1357,24 @@
                             className={`flex-1 flex flex-col items-center h-full justify-end rounded-t relative ${FOCUS_RING}`}
                           >
                             {isRecommended && (
-                              <span className="absolute -top-4 text-[10px] font-black text-emerald-300" title="Recommended target">
+                              <span className="absolute -top-4 text-[10px] font-black text-[#555555]" title="Recommended target">
                                 ★
                               </span>
                             )}
-                            <span className="text-[8px] font-mono mb-1 text-slate-400">{barCalc.totalLoad}</span>
+                            <span className="text-[8px] font-mono mb-1 text-[#555555]">{barCalc.totalLoad}</span>
                             <div
                               className={`w-full rounded-t transition-all ${
                                 isSelected
-                                  ? 'bg-brand-cyan shadow-md shadow-cyan-500/30'
+                                  ? 'bg-[#555555]'
                                   : isRecommended
-                                  ? 'bg-emerald-500/40 border border-emerald-400'
+                                  ? 'bg-[#555555]/30 border border-[#555555]'
                                   : isLastUsed
-                                  ? 'bg-slate-700 border border-slate-500 border-dashed'
-                                  : 'bg-slate-800 hover:bg-slate-700'
+                                  ? 'bg-white border border-[#555555] border-dashed'
+                                  : 'bg-[#D4D4D4] hover:bg-[#B0B0B0]'
                               }`}
                               style={{ height: `${heightPct}%` }}
                             />
-                            <span className={`text-[8px] font-mono mt-1 ${isSelected ? 'text-brand-cyan font-bold' : isRecommended ? 'text-emerald-300 font-bold' : 'text-slate-500'}`}>
+                            <span className={`text-[8px] font-mono mt-1 ${isSelected ? 'text-[#555555] font-black' : 'text-[#767676]'}`}>
                               L{l.level}
                             </span>
                           </button>
@@ -1386,18 +1382,12 @@
                       })}
                     </div>
                   </div>
-                  {lastLogForActive && (
-                    <div className="flex justify-center gap-4 text-[9px] font-mono text-brand-muted pt-0.5">
-                      <span className="text-emerald-300">★ Recommended Target</span>
-                      <span>▢ Dashed = Last Used</span>
-                    </div>
-                  )}
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setActiveTab('activate')}
-                  className={`w-full py-3 bg-brand-cyan hover:bg-cyan-400 text-brand-base font-black text-xs rounded-xl uppercase tracking-wider ${FOCUS_RING}`}
+                  className={`w-full py-3.5 bg-[#555555] hover:bg-[#444444] text-white font-black text-xs rounded-full uppercase tracking-wider ${FOCUS_RING}`}
                 >
                   Next: Activation Set ➔
                 </button>
@@ -1405,61 +1395,67 @@
             </main>
           )}
 
-          {/* TAB 3: ACTIVATE */}
+          {/* TAB 3: ACTIVATE (CIRCULAR DESIGN) */}
           {activeTab === 'activate' && (
             <main className="space-y-4">
-              <section className="bg-brand-surface p-4 rounded-xl border border-slate-700/50 space-y-3">
+              <section className="bg-white p-4 rounded-2xl border border-brand-border space-y-3">
                 <div className="flex justify-between items-center">
-                  <span className="text-[11px] font-black uppercase text-brand-cyan">
+                  <span className="text-[11px] font-black uppercase text-[#555555]">
                     {activeExercise.category} • {activeExercise.difficulty}
                   </span>
-                  <span className="text-[11px] font-mono text-brand-amber font-bold">
+                  <span className="text-[11px] font-mono text-[#767676] font-bold">
                     {activeExercise.targetReps}
                   </span>
                 </div>
-                <h2 className="text-base font-black text-brand-text">{activeExercise.name}</h2>
-                <p className="text-xs text-brand-muted leading-relaxed">{activeExercise.description}</p>
+                <h2 className="text-base font-black text-[#555555]">{activeExercise.name}</h2>
+                <p className="text-xs text-[#767676] leading-relaxed">{activeExercise.description}</p>
                 {watchUrl && (
                   <a
                     href={watchUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`inline-flex items-center gap-1.5 text-xs font-bold text-brand-cyan hover:underline bg-brand-base px-3 py-1.5 rounded-lg border border-slate-700 ${FOCUS_RING}`}
+                    className={`inline-flex items-center gap-1.5 text-xs font-bold text-[#555555] hover:underline bg-brand-subtle px-4 py-1.5 rounded-full border border-brand-border ${FOCUS_RING}`}
                   >
                     <span>Watch Video Form Guide ({activeExercise.timestampLabel}) ➔</span>
                   </a>
                 )}
               </section>
 
-              <section className="bg-brand-surface p-4 rounded-xl border border-slate-700/50 space-y-4">
-                <div className="flex justify-between items-center">
-                  <label htmlFor="act-input" className="text-xs font-bold text-brand-muted uppercase tracking-wider">
+              <section className="bg-white p-6 rounded-2xl border border-brand-border space-y-5 text-center">
+                <div className="space-y-1">
+                  <label htmlFor="act-input" className="text-sm font-black text-[#555555] uppercase tracking-wider block">
                     Activation Set (RPE 8)
                   </label>
-                  <span className="text-xs text-brand-amber font-mono font-bold">Goal: 12–15 Reps</span>
+                  <span className="text-xs text-[#767676] font-mono font-bold">Goal: 12–15 Reps</span>
                 </div>
 
-                <div className="flex items-center gap-4">
-                  <input
-                    id="act-input"
-                    type="number"
-                    min="1"
-                    max="30"
-                    value={activationReps}
-                    disabled={activationDone}
-                    onChange={(e) => setActivationReps(Math.max(1, Number(e.target.value) || 1))}
-                    className={`w-24 bg-brand-base border border-slate-700 text-center rounded-xl p-3 font-black text-2xl text-brand-cyan disabled:opacity-50 ${FOCUS_RING}`}
-                  />
-                  <p className="text-xs text-brand-muted flex-1">
-                    Stop with ~2 clean reps in reserve (RPE 8) to pre-exhaust fibers before starting your 5-breath mini-sets.
-                  </p>
+                <div className="flex justify-center">
+                  <div className="w-40 h-40 rounded-full border-4 border-[#555555] bg-white flex flex-col items-center justify-center shadow-sm">
+                    <input
+                      id="act-input"
+                      type="number"
+                      min="1"
+                      max="30"
+                      value={activationReps}
+                      disabled={activationDone}
+                      onChange={(e) => setActivationReps(Math.max(1, Number(e.target.value) || 1))}
+                      className={`w-24 bg-transparent text-center font-black text-5xl text-[#555555] disabled:opacity-50 focus:outline-none`}
+                    />
+                    <span className="text-[11px] font-bold uppercase tracking-widest text-[#767676] mt-1">
+                      REPS
+                    </span>
+                  </div>
                 </div>
+
+                <p className="text-xs text-[#767676] max-w-sm mx-auto">
+                  Stop with ~2 clean reps in reserve (RPE 8) to pre-exhaust fibers before starting your 5-breath mini-sets.
+                </p>
 
                 {!activationDone ? (
                   <button
                     type="button"
                     onClick={handleStartActivationRest}
-                    className={`w-full py-3.5 bg-brand-cyan hover:bg-cyan-400 text-brand-base font-black text-xs rounded-xl uppercase tracking-wider shadow-lg ${FOCUS_RING}`}
+                    className={`w-full py-3.5 bg-[#555555] hover:bg-[#444444] text-white font-black text-xs rounded-full uppercase tracking-wider shadow-sm ${FOCUS_RING}`}
                   >
                     Complete Activation & Start 5-Breath Rest ➔
                   </button>
@@ -1468,14 +1464,14 @@
                     <button
                       type="button"
                       onClick={() => setActiveTab('minisets')}
-                      className={`flex-1 py-3 bg-brand-cyan text-brand-base font-black text-xs rounded-xl uppercase ${FOCUS_RING}`}
+                      className={`flex-1 py-3 bg-[#555555] text-white font-black text-xs rounded-full uppercase ${FOCUS_RING}`}
                     >
                       Go to Mini-Sets ➔
                     </button>
                     <button
                       type="button"
                       onClick={resetSession}
-                      className="px-4 py-3 bg-brand-base text-rose-400 border border-slate-700 font-bold text-xs rounded-xl"
+                      className="px-5 py-3 bg-white text-[#555555] border border-brand-border font-bold text-xs rounded-full"
                     >
                       Reset
                     </button>
@@ -1485,27 +1481,27 @@
             </main>
           )}
 
-          {/* TAB 4: MINI-SETS & END-OF-ROUND RPE FEEDBACK */}
+          {/* TAB 4: MINI-SETS (CIRCULAR SLOTS) */}
           {activeTab === 'minisets' && (
             <main className="space-y-4">
               {isResting && (
-                <section aria-live="polite" className="bg-brand-surface border-2 border-brand-cyan p-5 rounded-2xl text-center space-y-3 shadow-lg">
-                  <span className="text-xs font-black uppercase text-brand-cyan tracking-widest block">5-BREATH REST PAUSE</span>
+                <section aria-live="polite" className="bg-white border-2 border-[#555555] p-5 rounded-2xl text-center space-y-3 shadow-sm">
+                  <span className="text-xs font-black uppercase text-[#555555] tracking-widest block">5-BREATH REST PAUSE</span>
                   <div className="flex items-center justify-center">
-                    <div className="w-20 h-20 rounded-full bg-brand-base border-2 border-brand-cyan flex flex-col items-center justify-center">
-                      <span className="text-2xl font-mono font-black text-brand-cyan">{restTimer}s</span>
-                      <span className="text-[10px] text-brand-muted font-bold uppercase">Breath {currentBreath}/5</span>
+                    <div className="w-24 h-24 rounded-full bg-brand-subtle border-4 border-[#555555] flex flex-col items-center justify-center">
+                      <span className="text-3xl font-mono font-black text-[#555555]">{restTimer}s</span>
+                      <span className="text-[10px] text-[#767676] font-bold uppercase">Breath {currentBreath}/5</span>
                     </div>
                   </div>
                   <div className="flex items-center justify-between pt-1">
-                    <span className="text-xs text-brand-muted">Prepare for Mini-Set #{miniSets.length + 1}</span>
+                    <span className="text-xs text-[#767676]">Prepare for Mini-Set #{miniSets.length + 1}</span>
                     <button
                       type="button"
                       onClick={() => {
                         unlockAudio();
                         stopRestTimer(true);
                       }}
-                      className={`px-3 py-1.5 bg-brand-base hover:bg-slate-800 text-brand-text text-xs font-bold rounded-lg border border-slate-700 ${FOCUS_RING}`}
+                      className={`px-4 py-1.5 bg-white hover:bg-brand-subtle text-[#555555] text-xs font-bold rounded-full border border-[#555555] ${FOCUS_RING}`}
                     >
                       Skip Rest ➔
                     </button>
@@ -1513,39 +1509,49 @@
                 </section>
               )}
 
-              <section className="bg-brand-surface p-4 rounded-xl border border-slate-700/50 space-y-4">
+              <section className="bg-white p-4 rounded-2xl border border-brand-border space-y-5">
                 <div className="flex justify-between items-center">
-                  <h2 className="text-xs font-bold text-brand-muted uppercase tracking-wider">Cluster Mini-Sets (3–5 Reps)</h2>
-                  <span className="text-xs font-mono text-brand-cyan font-bold">Total: {totalCurrentReps} reps</span>
+                  <h2 className="text-xs font-bold text-[#555555] uppercase tracking-wider">Cluster Mini-Sets (3–5 Reps)</h2>
+                  <span className="text-xs font-mono text-[#555555] font-bold">Total: {totalCurrentReps} reps</span>
                 </div>
 
-                <div className="grid grid-cols-5 gap-2">
-                  {[0, 1, 2, 3, 4].map((idx) => (
-                    <div
-                      key={idx}
-                      className={`p-3 rounded-lg border text-center ${
-                        miniSets[idx] !== undefined
-                          ? miniSets[idx] < 3
-                            ? 'bg-rose-950/80 border-rose-700 text-rose-300'
-                            : 'bg-slate-900 border-brand-cyan text-brand-cyan'
-                          : 'bg-brand-base border-slate-800 text-slate-600'
-                      }`}
-                    >
-                      <div className="text-[10px] font-bold text-slate-500 mb-1">M{idx + 1}</div>
-                      <div className="text-base font-black font-mono">{miniSets[idx] !== undefined ? miniSets[idx] : '-'}</div>
-                    </div>
-                  ))}
+                {/* 5 Circular Mini-Set Slots */}
+                <div className="grid grid-cols-5 gap-2.5">
+                  {[0, 1, 2, 3, 4].map((idx) => {
+                    const val = miniSets[idx];
+                    const isFilled = val !== undefined;
+                    const isCutoff = isFilled && val < 3;
+                    return (
+                      <div
+                        key={idx}
+                        className={`aspect-square rounded-full border-2 flex flex-col items-center justify-center text-center transition-all ${
+                          isCutoff
+                            ? 'bg-rose-50 border-rose-500 text-rose-700'
+                            : isFilled
+                            ? 'bg-[#555555] border-[#555555] text-white'
+                            : 'bg-brand-subtle border-brand-border text-[#767676]'
+                        }`}
+                      >
+                        <div className={`text-[9px] font-bold ${isFilled && !isCutoff ? 'text-white/80' : 'text-[#767676]'}`}>
+                          M{idx + 1}
+                        </div>
+                        <div className="text-lg font-black font-mono leading-none mt-0.5">
+                          {isFilled ? val : '-'}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {!activationDone && (
                   <div className="text-center space-y-3 py-2">
-                    <p className="text-xs text-brand-amber font-semibold bg-amber-950/30 p-2.5 rounded-lg border border-amber-800/40">
+                    <p className="text-xs text-[#555555] font-semibold bg-brand-subtle p-3 rounded-xl border border-brand-border">
                       Complete your Activation Set in Tab 3 first to unlock mini-sets.
                     </p>
                     <button
                       type="button"
                       onClick={() => setActiveTab('activate')}
-                      className={`px-4 py-2 bg-brand-cyan text-brand-base text-xs font-black rounded-lg uppercase ${FOCUS_RING}`}
+                      className={`px-5 py-2.5 bg-[#555555] text-white text-xs font-black rounded-full uppercase ${FOCUS_RING}`}
                     >
                       Go to Tab 3: Activate ➔
                     </button>
@@ -1553,8 +1559,8 @@
                 )}
 
                 {activationDone && !isCompleted && !isResting && (
-                  <div className="space-y-2.5 pt-2 border-t border-slate-800">
-                    <p className="text-xs text-brand-text font-bold">Select Reps for Mini-Set #{miniSets.length + 1}:</p>
+                  <div className="space-y-2.5 pt-3 border-t border-brand-border">
+                    <p className="text-xs text-[#555555] font-bold">Select Reps for Mini-Set #{miniSets.length + 1}:</p>
                     {[
                       { reps: 5, label: '5 Reps (Target Goal)' },
                       { reps: 4, label: '4 Reps' },
@@ -1569,23 +1575,23 @@
                           type="button"
                           aria-pressed={isSelected}
                           onClick={() => setSelectedReps(reps)}
-                          className={`w-full text-left p-3 rounded-xl border flex items-center justify-between ${FOCUS_RING} ${
+                          className={`w-full text-left p-2.5 rounded-full border-2 flex items-center justify-between transition-all ${FOCUS_RING} ${
                             isSelected
-                              ? 'bg-brand-base border-brand-cyan text-brand-text ring-1 ring-brand-cyan'
-                              : 'bg-brand-base border-slate-800 hover:border-slate-700 text-brand-muted'
+                              ? 'bg-brand-subtle border-[#555555] text-[#555555]'
+                              : 'bg-white border-brand-border hover:border-[#555555] text-[#555555]'
                           }`}
                         >
                           <div className="flex items-center gap-3">
                             <span
-                              className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-sm ${
-                                isSelected ? 'bg-brand-cyan text-brand-base' : 'bg-slate-800 text-brand-muted'
+                              className={`w-9 h-9 rounded-full flex items-center justify-center font-black text-base ${
+                                isSelected ? 'bg-[#555555] text-white' : 'bg-brand-subtle text-[#555555]'
                               }`}
                             >
                               {reps}
                             </span>
-                            <span className="text-xs font-bold">{label}</span>
+                            <span className="text-xs sm:text-sm font-bold">{label}</span>
                           </div>
-                          {isSelected && <span className="text-xs font-black text-brand-cyan uppercase">✓</span>}
+                          {isSelected && <span className="text-sm font-black text-[#555555] pr-2">✓</span>}
                         </button>
                       );
                     })}
@@ -1594,7 +1600,7 @@
                       <button
                         type="button"
                         onClick={handleConfirmAndStartRest}
-                        className={`w-full py-3 bg-brand-cyan hover:bg-cyan-400 text-brand-base font-black text-xs rounded-xl uppercase tracking-wider mt-2 ${FOCUS_RING}`}
+                        className={`w-full py-3.5 bg-[#555555] hover:bg-[#444444] text-white font-black text-xs rounded-full uppercase tracking-wider mt-2 ${FOCUS_RING}`}
                       >
                         {selectedReps >= 3
                           ? `Confirm ${selectedReps} Reps & Start 5-Breath Rest ➔`
@@ -1605,19 +1611,19 @@
                 )}
 
                 {isCompleted && (
-                  <div className="pt-3 border-t border-slate-800 space-y-4">
+                  <div className="pt-3 border-t border-brand-border space-y-4">
                     <div>
-                      <span className="text-xs font-black text-brand-cyan uppercase tracking-wider block">
+                      <span className="text-xs font-black text-[#555555] uppercase tracking-wider block">
                         Round Complete — Honest RPE Check
                       </span>
-                      <p className="text-xs text-brand-muted mt-0.5">How did this round feel? This sets your next-time guidance.</p>
+                      <p className="text-xs text-[#767676] mt-0.5">How did this round feel? This sets your next-time guidance.</p>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2">
                       {[
-                        { id: 'easy', icon: '▲', title: 'Easy', sub: 'Owned It', defaultAction: 'increase_level', activeCls: 'bg-emerald-950/80 border-emerald-400 text-emerald-300' },
-                        { id: 'just_right', icon: '●', title: 'Just Right', sub: 'RPE 8', defaultAction: 'stay_reps', activeCls: 'bg-amber-950/80 border-brand-amber text-brand-amber' },
-                        { id: 'missed', icon: '▼', title: 'Missed', sub: 'Too Heavy', defaultAction: 'decrease_level', activeCls: 'bg-rose-950/80 border-rose-400 text-rose-300' },
+                        { id: 'easy', icon: '▲', title: 'Easy', sub: 'Owned It', defaultAction: 'increase_level', activeCls: 'bg-emerald-50 border-emerald-500 text-emerald-800' },
+                        { id: 'just_right', icon: '●', title: 'Just Right', sub: 'RPE 8', defaultAction: 'stay_reps', activeCls: 'bg-brand-subtle border-[#555555] text-[#555555]' },
+                        { id: 'missed', icon: '▼', title: 'Missed', sub: 'Too Heavy', defaultAction: 'decrease_level', activeCls: 'bg-rose-50 border-rose-500 text-rose-800' },
                       ].map((opt) => {
                         const isSelected = rpeOutcome === opt.id;
                         return (
@@ -1629,8 +1635,8 @@
                               setRpeOutcome(opt.id);
                               setNextAction(opt.defaultAction);
                             }}
-                            className={`p-3 rounded-xl border text-center transition-all ${FOCUS_RING} ${
-                              isSelected ? opt.activeCls : 'bg-brand-base border-slate-800 text-brand-muted hover:border-slate-700'
+                            className={`p-3 rounded-2xl border-2 text-center transition-all ${FOCUS_RING} ${
+                              isSelected ? opt.activeCls : 'bg-white border-brand-border text-[#555555] hover:border-[#555555]'
                             }`}
                           >
                             <div className="text-base font-black">{opt.icon}</div>
@@ -1646,10 +1652,10 @@
                         <button
                           type="button"
                           onClick={() => setNextAction('increase_level')}
-                          className={`flex-1 py-2 rounded-lg text-xs font-bold border ${
+                          className={`flex-1 py-2 rounded-full text-xs font-bold border-2 ${
                             nextAction === 'increase_level'
-                              ? 'bg-emerald-900/50 border-emerald-400 text-emerald-200'
-                              : 'bg-brand-base border-slate-800 text-brand-muted'
+                              ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                              : 'bg-white border-brand-border text-[#555555]'
                           }`}
                         >
                           +1 Incline Level
@@ -1657,10 +1663,10 @@
                         <button
                           type="button"
                           onClick={() => setNextAction('add_band')}
-                          className={`flex-1 py-2 rounded-lg text-xs font-bold border ${
+                          className={`flex-1 py-2 rounded-full text-xs font-bold border-2 ${
                             nextAction === 'add_band'
-                              ? 'bg-emerald-900/50 border-emerald-400 text-emerald-200'
-                              : 'bg-brand-base border-slate-800 text-brand-muted'
+                              ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                              : 'bg-white border-brand-border text-[#555555]'
                           }`}
                         >
                           Step Up Band
@@ -1673,10 +1679,10 @@
                         <button
                           type="button"
                           onClick={() => setNextAction('decrease_level')}
-                          className={`flex-1 py-2 rounded-lg text-xs font-bold border ${
+                          className={`flex-1 py-2 rounded-full text-xs font-bold border-2 ${
                             nextAction === 'decrease_level'
-                              ? 'bg-rose-900/50 border-rose-400 text-rose-200'
-                              : 'bg-brand-base border-slate-800 text-brand-muted'
+                              ? 'bg-rose-50 border-rose-500 text-rose-800'
+                              : 'bg-white border-brand-border text-[#555555]'
                           }`}
                         >
                           -1 Incline Level
@@ -1684,10 +1690,10 @@
                         <button
                           type="button"
                           onClick={() => setNextAction('drop_band')}
-                          className={`flex-1 py-2 rounded-lg text-xs font-bold border ${
+                          className={`flex-1 py-2 rounded-full text-xs font-bold border-2 ${
                             nextAction === 'drop_band'
-                              ? 'bg-rose-900/50 border-rose-400 text-rose-200'
-                              : 'bg-brand-base border-slate-800 text-brand-muted'
+                              ? 'bg-rose-50 border-rose-500 text-rose-800'
+                              : 'bg-white border-brand-border text-[#555555]'
                           }`}
                         >
                           Drop Band
@@ -1695,15 +1701,15 @@
                       </div>
                     )}
 
-                    <div className="bg-brand-base p-3 rounded-lg border border-slate-800 flex items-center justify-between text-xs">
-                      <span className="text-brand-muted">Next-Time Plan:</span>
-                      <strong className="text-brand-cyan">{liveRecPreview.note}</strong>
+                    <div className="bg-brand-subtle p-3 rounded-xl border border-brand-border flex items-center justify-between text-xs">
+                      <span className="text-[#767676]">Next-Time Plan:</span>
+                      <strong className="text-[#555555]">{liveRecPreview.note}</strong>
                     </div>
 
                     <button
                       type="button"
                       onClick={handleSaveWorkout}
-                      className={`w-full py-3 bg-brand-cyan hover:bg-cyan-400 text-brand-base font-black text-xs rounded-xl uppercase tracking-wider shadow-lg ${FOCUS_RING}`}
+                      className={`w-full py-3.5 bg-[#555555] hover:bg-[#444444] text-white font-black text-xs rounded-full uppercase tracking-wider shadow-sm ${FOCUS_RING}`}
                     >
                       Save Round & View History ➔
                     </button>
@@ -1717,28 +1723,28 @@
           {activeTab === 'history' && (
             <main className="space-y-4">
               <div className="grid grid-cols-3 gap-2">
-                <div className="bg-brand-surface p-3 rounded-xl border border-slate-700/50 text-center">
-                  <div className="text-[10px] font-bold text-brand-muted uppercase">Reps (7d)</div>
-                  <div className="text-lg font-black font-mono text-brand-cyan mt-0.5">{stats.reps7d}</div>
+                <div className="bg-white p-3 rounded-2xl border border-brand-border text-center">
+                  <div className="text-[10px] font-bold text-[#767676] uppercase">Reps (7d)</div>
+                  <div className="text-lg font-black font-mono text-[#555555] mt-0.5">{stats.reps7d}</div>
                 </div>
-                <div className="bg-brand-surface p-3 rounded-xl border border-slate-700/50 text-center">
-                  <div className="text-[10px] font-bold text-brand-muted uppercase">Sessions</div>
-                  <div className="text-lg font-black font-mono text-brand-text mt-0.5">{stats.sessions}</div>
+                <div className="bg-white p-3 rounded-2xl border border-brand-border text-center">
+                  <div className="text-[10px] font-bold text-[#767676] uppercase">Sessions</div>
+                  <div className="text-lg font-black font-mono text-[#555555] mt-0.5">{stats.sessions}</div>
                 </div>
-                <div className="bg-brand-surface p-3 rounded-xl border border-slate-700/50 text-center">
-                  <div className="text-[10px] font-bold text-brand-muted uppercase">Peak Load</div>
-                  <div className="text-lg font-black font-mono text-brand-amber mt-0.5">{stats.heaviest}</div>
+                <div className="bg-white p-3 rounded-2xl border border-brand-border text-center">
+                  <div className="text-[10px] font-bold text-[#767676] uppercase">Peak Load</div>
+                  <div className="text-lg font-black font-mono text-[#555555] mt-0.5">{stats.heaviest}</div>
                 </div>
               </div>
 
-              <div className="bg-brand-surface p-3 rounded-xl border border-slate-700/50 space-y-2.5">
+              <div className="bg-white p-3 rounded-2xl border border-brand-border space-y-2.5">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     aria-pressed={historyView === 'date'}
                     onClick={() => setHistoryView('date')}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-black ${
-                      historyView === 'date' ? 'bg-brand-cyan text-brand-base' : 'bg-brand-base text-brand-muted border border-slate-800'
+                    className={`flex-1 py-2 rounded-full text-xs font-black ${
+                      historyView === 'date' ? 'bg-[#555555] text-white' : 'bg-brand-subtle text-[#555555] border border-brand-border'
                     }`}
                   >
                     By Date
@@ -1747,8 +1753,8 @@
                     type="button"
                     aria-pressed={historyView === 'exercise'}
                     onClick={() => setHistoryView('exercise')}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-black ${
-                      historyView === 'exercise' ? 'bg-brand-cyan text-brand-base' : 'bg-brand-base text-brand-muted border border-slate-800'
+                    className={`flex-1 py-2 rounded-full text-xs font-black ${
+                      historyView === 'exercise' ? 'bg-[#555555] text-white' : 'bg-brand-subtle text-[#555555] border border-brand-border'
                     }`}
                   >
                     By Exercise (Trends)
@@ -1760,7 +1766,7 @@
                     aria-label="Filter history by muscle group"
                     value={historyMuscle}
                     onChange={(e) => setHistoryMuscle(e.target.value)}
-                    className={`bg-brand-base border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-brand-text ${FOCUS_RING}`}
+                    className={`bg-brand-subtle border border-brand-border rounded-full px-3 py-1.5 text-xs font-bold text-[#555555] ${FOCUS_RING}`}
                   >
                     {MUSCLE_GROUPS.map((g) => (
                       <option key={g} value={g}>{g === 'ALL' ? 'All Muscles' : g}</option>
@@ -1772,37 +1778,37 @@
                     value={historySearch}
                     onChange={(e) => setHistorySearch(e.target.value)}
                     placeholder="Filter exercise or band..."
-                    className={`flex-1 bg-brand-base border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-brand-text ${FOCUS_RING}`}
+                    className={`flex-1 bg-brand-subtle border border-brand-border rounded-full px-3.5 py-1.5 text-xs text-[#555555] ${FOCUS_RING}`}
                   />
                 </div>
               </div>
 
               {filteredHistory.length === 0 ? (
-                <div className="text-center py-12 bg-brand-surface rounded-xl border border-slate-700/50">
-                  <p className="text-brand-muted text-sm font-semibold">No matching workouts logged yet.</p>
+                <div className="text-center py-12 bg-white rounded-2xl border border-brand-border">
+                  <p className="text-[#767676] text-sm font-semibold">No matching workouts logged yet.</p>
                 </div>
               ) : historyView === 'date' ? (
                 groupedByDate.map(({ label, items }) => (
                   <section key={label} className="space-y-2">
-                    <h3 className="text-[11px] font-black uppercase tracking-wider text-brand-muted px-1">{label}</h3>
+                    <h3 className="text-[11px] font-black uppercase tracking-wider text-[#767676] px-1">{label}</h3>
                     {items.map((log) => {
                       const badge = getOverloadBadge(log);
                       return (
-                        <article key={log.id} className="bg-brand-surface p-3.5 rounded-xl border border-slate-700/50 space-y-2">
+                        <article key={log.id} className="bg-white p-3.5 rounded-2xl border border-brand-border space-y-2">
                           <div className="flex justify-between items-start gap-2">
                             <div>
-                              <h4 className="font-bold text-sm text-brand-text">{log.exercise}</h4>
+                              <h4 className="font-bold text-sm text-[#555555]">{log.exercise}</h4>
                               <div className="flex flex-wrap items-center gap-1.5 mt-1">
                                 <OutcomeBadge outcome={log.rpeOutcome} />
                                 {badge && (
-                                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${badge.cls}`}>
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.cls}`}>
                                     {badge.text}
                                   </span>
                                 )}
                               </div>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
-                              <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-brand-base text-brand-cyan border border-slate-800">
+                              <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-brand-subtle text-[#555555] border border-brand-border">
                                 {log.workingLoad || log.setting}
                               </span>
                               <button
@@ -1812,27 +1818,27 @@
                                   setLastDeletedEntry(log);
                                   setHistory((prev) => prev.filter((item) => item.id !== log.id));
                                 }}
-                                className="p-1 text-slate-500 hover:text-rose-400"
+                                className="p-1 text-[#767676] hover:text-rose-600"
                               >
                                 ✕
                               </button>
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-slate-800">
-                            <span className="text-brand-muted">Act: <strong className="text-brand-text">{log.activationReps}</strong></span>
-                            <span className="text-brand-muted">Mini: <strong className="text-brand-cyan font-mono">[{log.miniSets.join(', ')}]</strong></span>
-                            <span className="text-brand-muted">Total: <strong className="text-brand-text font-mono">{log.totalReps}</strong></span>
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-brand-border">
+                            <span className="text-[#767676]">Act: <strong className="text-[#555555]">{log.activationReps}</strong></span>
+                            <span className="text-[#767676]">Mini: <strong className="text-[#555555] font-mono">[{log.miniSets.join(', ')}]</strong></span>
+                            <span className="text-[#767676]">Total: <strong className="text-[#555555] font-mono">{log.totalReps}</strong></span>
                           </div>
 
-                          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/70">
-                            <span className="text-[11px] text-brand-muted truncate">
-                              Next: <strong className="text-brand-text">{log.targetNote || `L${log.recommendedLevel || log.tgLevel}`}</strong>
+                          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-brand-border">
+                            <span className="text-[11px] text-[#767676] truncate">
+                              Next: <strong className="text-[#555555]">{log.targetNote || `L${log.recommendedLevel || log.tgLevel}`}</strong>
                             </span>
                             <button
                               type="button"
                               onClick={() => handleRepeatFromHistory(log)}
-                              className={`shrink-0 px-2.5 py-1 rounded-lg bg-brand-base hover:bg-slate-800 text-brand-cyan border border-brand-cyan/40 text-[11px] font-black uppercase ${FOCUS_RING}`}
+                              className={`shrink-0 px-3 py-1 rounded-full bg-white hover:bg-brand-subtle text-[#555555] border border-[#555555] text-[11px] font-black uppercase ${FOCUS_RING}`}
                             >
                               Repeat ➔
                             </button>
@@ -1844,16 +1850,16 @@
                 ))
               ) : (
                 groupedByExercise.map(({ exercise, items }) => (
-                  <section key={exercise} className="bg-brand-surface p-4 rounded-xl border border-slate-700/50 space-y-3">
+                  <section key={exercise} className="bg-white p-4 rounded-2xl border border-brand-border space-y-3">
                     <div className="flex justify-between items-center gap-2">
                       <div>
-                        <h3 className="font-black text-sm text-brand-text">{exercise}</h3>
-                        <span className="text-[11px] text-brand-muted">{items.length} sessions logged</span>
+                        <h3 className="font-black text-sm text-[#555555]">{exercise}</h3>
+                        <span className="text-[11px] text-[#767676]">{items.length} sessions logged</span>
                       </div>
                       <button
                         type="button"
                         onClick={() => handleRepeatFromHistory(items[0])}
-                        className={`px-2.5 py-1 rounded-lg bg-brand-cyan text-brand-base text-[11px] font-black uppercase ${FOCUS_RING}`}
+                        className={`px-3.5 py-1.5 rounded-full bg-[#555555] text-white text-[11px] font-black uppercase ${FOCUS_RING}`}
                       >
                         Load Today ➔
                       </button>
@@ -1862,8 +1868,8 @@
                     {items[0] && (
                       <div className="flex items-center justify-between text-xs pt-1">
                         <OutcomeBadge outcome={items[0].rpeOutcome} />
-                        <span className="text-brand-muted">
-                          Next: <strong className="text-brand-text">{items[0].targetNote || items[0].setting}</strong>
+                        <span className="text-[#767676]">
+                          Next: <strong className="text-[#555555]">{items[0].targetNote || items[0].setting}</strong>
                         </span>
                       </div>
                     )}
@@ -1872,13 +1878,13 @@
               )}
 
               {(history.length > 0 || lastDeletedEntry) && (
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-brand-surface p-3 rounded-xl border border-slate-700/50">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-3 rounded-2xl border border-brand-border">
                   <div className="flex items-center gap-2">
                     {history.length > 0 && (
                       <button
                         type="button"
                         onClick={handleExportJson}
-                        className={`px-2.5 py-1.5 bg-brand-base hover:bg-slate-800 text-brand-cyan text-xs font-bold rounded border border-slate-700 ${FOCUS_RING}`}
+                        className={`px-3.5 py-1.5 bg-brand-subtle hover:bg-[#E5E5E5] text-[#555555] text-xs font-bold rounded-full border border-brand-border ${FOCUS_RING}`}
                       >
                         Export JSON
                       </button>
@@ -1890,20 +1896,20 @@
                           setHistory((prev) => [lastDeletedEntry, ...prev].sort((a, b) => b.id - a.id));
                           setLastDeletedEntry(null);
                         }}
-                        className={`px-2.5 py-1.5 bg-amber-950/60 text-brand-amber text-xs font-bold rounded border border-amber-700/60 ${FOCUS_RING}`}
+                        className={`px-3.5 py-1.5 bg-amber-50 text-amber-800 text-xs font-bold rounded-full border border-amber-300 ${FOCUS_RING}`}
                       >
                         Undo Delete
                       </button>
                     )}
                   </div>
                   {history.length > 0 && !confirmClear && (
-                    <button type="button" onClick={() => setConfirmClear(true)} className="text-rose-400 text-xs font-bold">
+                    <button type="button" onClick={() => setConfirmClear(true)} className="text-rose-600 text-xs font-bold px-2">
                       Clear All
                     </button>
                   )}
                   {confirmClear && (
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-rose-300 font-bold">Erase all logs?</span>
+                      <span className="text-xs text-rose-700 font-bold">Erase all logs?</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -1911,14 +1917,14 @@
                           setLastDeletedEntry(null);
                           setConfirmClear(false);
                         }}
-                        className="px-2.5 py-1 bg-rose-600 text-white text-xs font-black rounded"
+                        className="px-3 py-1 bg-rose-600 text-white text-xs font-black rounded-full"
                       >
                         Confirm
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmClear(false)}
-                        className="px-2 py-1 bg-brand-base text-brand-muted text-xs font-bold rounded border border-slate-700"
+                        className="px-3 py-1 bg-brand-subtle text-[#555555] text-xs font-bold rounded-full border border-brand-border"
                       >
                         Cancel
                       </button>
