@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KineticForge | Total Gym FIT + Serious Steel Engine</title>
+  <title>KineticForge | Universal Gliding Board + Serious Steel Engine</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -66,19 +66,87 @@
       'TOTAL BODY RELEASE',
     ];
 
-    const TG_FIT_LEVELS = [
-      { level: 1, angle: '5.2°', bodyWeightPct: 0.10 },
-      { level: 2, angle: '7.0°', bodyWeightPct: 0.13 },
-      { level: 3, angle: '8.8°', bodyWeightPct: 0.17 },
-      { level: 4, angle: '10.6°', bodyWeightPct: 0.20 },
-      { level: 5, angle: '12.5°', bodyWeightPct: 0.24 },
-      { level: 6, angle: '14.3°', bodyWeightPct: 0.27 },
-      { level: 7, angle: '16.2°', bodyWeightPct: 0.30 },
-      { level: 8, angle: '18.0°', bodyWeightPct: 0.34 },
-      { level: 9, angle: '19.9°', bodyWeightPct: 0.37 },
-      { level: 10, angle: '21.8°', bodyWeightPct: 0.40 },
-      { level: 11, angle: '23.8°', bodyWeightPct: 0.44 },
-      { level: 12, angle: '26.0°', bodyWeightPct: 0.48 },
+    function buildLevels(count, minAngle, maxAngle, minPct, maxPct) {
+      const levels = [];
+      for (let i = 1; i <= count; i++) {
+        const t = count === 1 ? 0 : (i - 1) / (count - 1);
+        const angle = (minAngle + t * (maxAngle - minAngle)).toFixed(1) + '°';
+        const bodyWeightPct = Number((minPct + t * (maxPct - minPct)).toFixed(3));
+        levels.push({ level: i, angle, bodyWeightPct });
+      }
+      return levels;
+    }
+
+    const GLIDER_MACHINES = [
+      {
+        id: 'tg-fit-12',
+        name: 'Total Gym FIT (12-Level)',
+        shortName: 'TG FIT (12)',
+        maxWeightNote: 'Up to 450 lbs capacity',
+        levels: [
+          { level: 1, angle: '5.2°', bodyWeightPct: 0.10 },
+          { level: 2, angle: '7.0°', bodyWeightPct: 0.13 },
+          { level: 3, angle: '8.8°', bodyWeightPct: 0.17 },
+          { level: 4, angle: '10.6°', bodyWeightPct: 0.20 },
+          { level: 5, angle: '12.5°', bodyWeightPct: 0.24 },
+          { level: 6, angle: '14.3°', bodyWeightPct: 0.27 },
+          { level: 7, angle: '16.2°', bodyWeightPct: 0.30 },
+          { level: 8, angle: '18.0°', bodyWeightPct: 0.34 },
+          { level: 9, angle: '19.9°', bodyWeightPct: 0.37 },
+          { level: 10, angle: '21.8°', bodyWeightPct: 0.40 },
+          { level: 11, angle: '23.8°', bodyWeightPct: 0.44 },
+          { level: 12, angle: '26.0°', bodyWeightPct: 0.48 },
+        ],
+      },
+      {
+        id: 'tg-fit-15',
+        name: 'Total Gym FIT Special / Anniversary (15-Level)',
+        shortName: 'TG FIT SE (15)',
+        maxWeightNote: 'Extended 15-hole tower',
+        levels: buildLevels(15, 4.8, 28.0, 0.09, 0.52),
+      },
+      {
+        id: 'tg-xls-6',
+        name: 'Total Gym XLS / Force (6-Level)',
+        shortName: 'TG XLS (6)',
+        maxWeightNote: 'Classic 6-position tower',
+        levels: buildLevels(6, 9.0, 25.0, 0.16, 0.46),
+      },
+      {
+        id: 'tg-apex-8',
+        name: 'Total Gym APEX G1 / G3 (8-Level)',
+        shortName: 'APEX G1/G3 (8)',
+        maxWeightNote: '8-level home tower',
+        levels: buildLevels(8, 7.0, 23.0, 0.13, 0.43),
+      },
+      {
+        id: 'tg-apex-10',
+        name: 'Total Gym APEX G5 / Supreme (10-Level)',
+        shortName: 'APEX G5 (10)',
+        maxWeightNote: '10-level home tower',
+        levels: buildLevels(10, 6.0, 24.5, 0.11, 0.45),
+      },
+      {
+        id: 'tg-gts-22',
+        name: 'Total Gym GTS / Encompass (22-Level)',
+        shortName: 'TG GTS (22)',
+        maxWeightNote: 'Commercial hydraulic tower',
+        levels: buildLevels(22, 3.0, 32.0, 0.06, 0.58),
+      },
+      {
+        id: 'weider-7',
+        name: 'Weider Ultimate Body Works (7-Level)',
+        shortName: 'Weider UBW (7)',
+        maxWeightNote: '7 incline slots + bands',
+        levels: buildLevels(7, 7.5, 24.0, 0.14, 0.44),
+      },
+      {
+        id: 'gr8flex-12',
+        name: 'GR8FLEX / Generic 12-Level Glider',
+        shortName: 'GR8FLEX (12)',
+        maxWeightNote: '12-level folding glider',
+        levels: buildLevels(12, 5.2, 26.0, 0.10, 0.48),
+      },
     ];
 
     const BAND_OPTIONS = [
@@ -160,17 +228,18 @@
       return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
     }
 
-    function calculateEffectiveLoad(bodyWeightLbs, tgLevel, bandId) {
+    function calculateEffectiveLoad(bodyWeightLbs, machineLevels, tgLevel, bandId, usePulleys) {
       const safeBw = Number.isFinite(bodyWeightLbs) && bodyWeightLbs > 0 ? bodyWeightLbs : 0;
-      const levelObj = TG_FIT_LEVELS.find((l) => l.level === tgLevel) || TG_FIT_LEVELS[4];
+      const levelObj = machineLevels.find((l) => l.level === tgLevel) || machineLevels[0];
       const bandObj = BAND_OPTIONS.find((b) => b.id === bandId) || BAND_OPTIONS[0];
-      const glideboardLoad = Math.round(safeBw * levelObj.bodyWeightPct);
+      const pulleyFactor = usePulleys ? 0.5 : 1.0;
+      const glideboardLoad = Math.round(safeBw * levelObj.bodyWeightPct * pulleyFactor);
       const bandTension = bandObj.tension;
       return {
         glideboardLoad,
         bandTension,
         totalLoad: glideboardLoad + bandTension,
-        bodyWeightPct: levelObj.bodyWeightPct,
+        effectivePct: levelObj.bodyWeightPct * pulleyFactor,
       };
     }
 
@@ -193,10 +262,9 @@
       return 'Earlier';
     }
 
-    function buildRecommendation(outcome, nextAction, tgLevel, bandId, totalReps) {
+    function buildRecommendation(outcome, nextAction, tgLevel, maxLevel, bandId, totalReps) {
       const bandIdx = Math.max(0, BAND_OPTIONS.findIndex((b) => b.id === bandId));
-      const safeLevel = tgLevel || 5;
-      const maxLevel = TG_FIT_LEVELS.length;
+      const safeLevel = Math.min(maxLevel, Math.max(1, tgLevel || 1));
 
       if (outcome === 'easy') {
         if (nextAction === 'add_band' && bandIdx < BAND_OPTIONS.length - 1) {
@@ -374,6 +442,25 @@
         try { return localStorage.getItem('myorep-muted') === 'true'; } catch { return false; }
       });
 
+      const [machineId, setMachineId] = useState(() => {
+        try { return localStorage.getItem('myorep-machine-id') || 'tg-fit-12'; } catch { return 'tg-fit-12'; }
+      });
+      const [usePulleys, setUsePulleys] = useState(() => {
+        try { return localStorage.getItem('myorep-use-pulleys') === 'true'; } catch { return false; }
+      });
+
+      const activeMachine = useMemo(() => {
+        return GLIDER_MACHINES.find((m) => m.id === machineId) || GLIDER_MACHINES[0];
+      }, [machineId]);
+
+      useEffect(() => {
+        try { localStorage.setItem('myorep-machine-id', machineId); } catch {}
+      }, [machineId]);
+
+      useEffect(() => {
+        try { localStorage.setItem('myorep-use-pulleys', String(usePulleys)); } catch {}
+      }, [usePulleys]);
+
       const [exercises, setExercises] = useState(() => {
         try {
           const raw = localStorage.getItem('myorep-custom-exercises');
@@ -404,6 +491,13 @@
       });
       const [tgLevel, setTgLevel] = useState(5);
       const [selectedBand, setSelectedBand] = useState('none');
+
+      // Keep tgLevel clamped when switching between machines
+      useEffect(() => {
+        if (tgLevel > activeMachine.levels.length) {
+          setTgLevel(activeMachine.levels.length);
+        }
+      }, [activeMachine, tgLevel]);
 
       const [activationReps, setActivationReps] = useState(12);
       const [activationDone, setActivationDone] = useState(false);
@@ -505,11 +599,11 @@
           difficulty: 'Custom',
           defaultLevel: 'Level 5',
           targetReps: '12–15 + 5x3–5',
-          equipment: newEquipment.trim() || 'Total Gym FIT',
+          equipment: newEquipment.trim() || activeMachine.shortName,
           aliases: [],
           timestampLabel: formatSecToLabel(start),
           videoUrl: finalUrl,
-          description: newNotes.trim() || 'Custom Total Gym exercise.',
+          description: newNotes.trim() || 'Custom gliding board exercise.',
         };
 
         setExercises((prev) => [created, ...prev]);
@@ -593,13 +687,13 @@
             category: 'CHEST',
             difficulty: '-',
             targetReps: '12–15 + 5x3–5',
-            equipment: 'Total Gym FIT',
+            equipment: activeMachine.shortName,
             videoUrl: '',
             timestampLabel: '00:00',
             description: 'Add your first custom YouTube exercise inside Tab 1 (Pick) to get started.',
           }
         );
-      }, [exercises, selectedExerciseId, filteredExercises]);
+      }, [exercises, selectedExerciseId, filteredExercises, activeMachine]);
 
       const lastLogForActive = useMemo(() => {
         return history.find((h) => h.exerciseId === activeExercise.id || h.exercise === activeExercise.name) || null;
@@ -662,22 +756,50 @@
 
       const parsedBodyWeight = parseFloat(userBodyWeightStr) || 0;
       const selectedBandObj = BAND_OPTIONS.find((b) => b.id === selectedBand) || BAND_OPTIONS[0];
-      const { glideboardLoad, totalLoad, bodyWeightPct } = calculateEffectiveLoad(parsedBodyWeight, tgLevel, selectedBand);
+      const { glideboardLoad, totalLoad, effectivePct } = calculateEffectiveLoad(
+        parsedBodyWeight,
+        activeMachine.levels,
+        tgLevel,
+        selectedBand,
+        usePulleys
+      );
       const totalCurrentReps = activationReps + miniSets.reduce((a, b) => a + b, 0);
 
+      const maxBarScale = useMemo(() => {
+        const topLevel = activeMachine.levels[activeMachine.levels.length - 1];
+        const maxPossible = calculateEffectiveLoad(
+          parsedBodyWeight,
+          activeMachine.levels,
+          topLevel.level,
+          selectedBand,
+          usePulleys
+        ).totalLoad;
+        return Math.max(100, Math.ceil(maxPossible / 20) * 20);
+      }, [activeMachine, parsedBodyWeight, selectedBand, usePulleys]);
+
       const handleSaveWorkout = () => {
-        const rec = buildRecommendation(rpeOutcome, nextAction, tgLevel, selectedBand, totalCurrentReps);
+        const rec = buildRecommendation(
+          rpeOutcome,
+          nextAction,
+          tgLevel,
+          activeMachine.levels.length,
+          selectedBand,
+          totalCurrentReps
+        );
         const entry = {
           id: Date.now(),
           exerciseId: activeExercise.id,
           category: activeExercise.category,
           date: new Date().toLocaleString(),
           exercise: activeExercise.name,
+          machineId: activeMachine.id,
+          machineName: activeMachine.shortName,
+          usePulleys,
           equipment: activeExercise.equipment,
           tgLevel,
           bandId: selectedBand,
           loadLbs: totalLoad,
-          setting: `L${tgLevel} + ${selectedBandObj.shortLabel}`,
+          setting: `${activeMachine.shortName} • L${tgLevel}${usePulleys ? ' (Pulleys)' : ''} + ${selectedBandObj.shortLabel}`,
           workingLoad: `${totalLoad} lbs`,
           activationReps,
           miniSets,
@@ -697,6 +819,10 @@
         const fallback = exercises[0];
         const targetId = log.exerciseId || (exercises.find((e) => e.name === log.exercise) || fallback)?.id || '';
         setSelectedExerciseId(targetId);
+        if (log.machineId && GLIDER_MACHINES.some((m) => m.id === log.machineId)) {
+          setMachineId(log.machineId);
+        }
+        if (typeof log.usePulleys === 'boolean') setUsePulleys(log.usePulleys);
         if (log.recommendedLevel) setTgLevel(log.recommendedLevel);
         else if (log.tgLevel) setTgLevel(log.tgLevel);
         if (log.recommendedBandId) setSelectedBand(log.recommendedBandId);
@@ -773,7 +899,14 @@
 
       const { watchUrl } = parseYouTubeUrl(activeExercise.videoUrl);
       const currentBreath = restTimer <= 0 ? 5 : Math.min(5, Math.floor((15 - restTimer) / 3) + 1);
-      const liveRecPreview = buildRecommendation(rpeOutcome, nextAction, tgLevel, selectedBand, totalCurrentReps);
+      const liveRecPreview = buildRecommendation(
+        rpeOutcome,
+        nextAction,
+        tgLevel,
+        activeMachine.levels.length,
+        selectedBand,
+        totalCurrentReps
+      );
 
       return (
         <div className="max-w-2xl mx-auto p-3.5 pb-20">
@@ -781,7 +914,7 @@
           <header className="mb-3 flex justify-between items-center gap-2">
             <div>
               <h1 className="text-xl font-black tracking-tight text-brand-cyan leading-none">KINETICFORGE</h1>
-              <p className="text-[11px] text-brand-muted mt-0.5">Total Gym FIT (12-Level) + Serious Steel Engine</p>
+              <p className="text-[11px] text-brand-muted mt-0.5">{activeMachine.shortName} + Serious Steel Engine</p>
             </div>
             <button
               type="button"
@@ -815,7 +948,7 @@
                   </button>
                 )}
                 <span className="font-mono font-bold text-brand-amber text-[11px]">
-                  L{tgLevel} • {totalLoad} lbs
+                  L{tgLevel}{usePulleys ? 'P' : ''} • {totalLoad} lbs
                 </span>
               </div>
             </div>
@@ -1082,7 +1215,7 @@
                       <button
                         type="button"
                         onClick={() => {
-                          setTgLevel(lastLogForActive.recommendedLevel);
+                          setTgLevel(Math.min(activeMachine.levels.length, lastLogForActive.recommendedLevel));
                           setSelectedBand(lastLogForActive.recommendedBandId || 'none');
                         }}
                         className={`px-3 py-1.5 rounded-lg bg-brand-cyan text-brand-base text-xs font-black uppercase ${FOCUS_RING}`}
@@ -1094,28 +1227,68 @@
               )}
 
               <section className="bg-brand-surface p-4 rounded-xl border border-slate-700/50 space-y-4">
-                <div className="flex justify-between items-center bg-brand-base p-2.5 rounded-lg border border-slate-800">
-                  <label htmlFor="bw-input" className="text-xs font-bold text-brand-muted">Body Weight:</label>
-                  <div className="flex items-center gap-1">
-                    <input
-                      id="bw-input"
-                      type="text"
-                      inputMode="numeric"
-                      value={userBodyWeightStr}
-                      onChange={(e) => {
-                        if (e.target.value === '' || /^\d*$/.test(e.target.value)) setUserBodyWeightStr(e.target.value);
-                      }}
-                      className={`w-16 bg-slate-900 border border-slate-700 text-center rounded text-xs font-mono font-bold text-brand-cyan p-1 ${FOCUS_RING}`}
-                    />
-                    <span className="text-xs text-brand-muted font-bold">lbs</span>
-                  </div>
-                </div>
-
+                {/* Machine Selector */}
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
-                    <label htmlFor="tg-select" className="text-xs font-bold text-brand-text">Total Gym FIT Level (1–12):</label>
+                    <label htmlFor="machine-select" className="text-xs font-bold text-brand-text">Gliding Board Machine:</label>
+                    <span className="text-[10px] font-mono text-brand-muted">{activeMachine.maxWeightNote}</span>
+                  </div>
+                  <select
+                    id="machine-select"
+                    value={machineId}
+                    onChange={(e) => setMachineId(e.target.value)}
+                    className={`w-full bg-brand-base border border-slate-700 rounded-lg p-2.5 text-xs font-bold text-brand-cyan ${FOCUS_RING}`}
+                  >
+                    {GLIDER_MACHINES.map((m) => (
+                      <option key={m.id} value={m.id}>{m.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Pulley Ratio & Body Weight */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="flex justify-between items-center bg-brand-base p-2.5 rounded-lg border border-slate-800">
+                    <label htmlFor="bw-input" className="text-xs font-bold text-brand-muted">Body Weight:</label>
+                    <div className="flex items-center gap-1">
+                      <input
+                        id="bw-input"
+                        type="text"
+                        inputMode="numeric"
+                        value={userBodyWeightStr}
+                        onChange={(e) => {
+                          if (e.target.value === '' || /^\d*$/.test(e.target.value)) setUserBodyWeightStr(e.target.value);
+                        }}
+                        className={`w-16 bg-slate-900 border border-slate-700 text-center rounded text-xs font-mono font-bold text-brand-cyan p-1 ${FOCUS_RING}`}
+                      />
+                      <span className="text-xs text-brand-muted font-bold">lbs</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-pressed={usePulleys}
+                    onClick={() => setUsePulleys((prev) => !prev)}
+                    className={`p-2.5 rounded-lg border text-xs font-bold flex items-center justify-between ${FOCUS_RING} ${
+                      usePulleys
+                        ? 'bg-cyan-950/50 border-brand-cyan text-brand-cyan'
+                        : 'bg-brand-base border-slate-800 text-brand-muted'
+                    }`}
+                  >
+                    <span>Cable Pulleys</span>
+                    <span className="font-mono text-[11px] font-black">
+                      {usePulleys ? 'ON (50%)' : 'OFF (100%)'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Incline Level Selector */}
+                <div>
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label htmlFor="tg-select" className="text-xs font-bold text-brand-text">
+                      Incline Level (1–{activeMachine.levels.length}):
+                    </label>
                     <span className="text-xs font-mono font-black text-brand-amber">
-                      L{tgLevel} ({Math.round(bodyWeightPct * 100)}% = {glideboardLoad} lbs)
+                      L{tgLevel} ({Math.round(effectivePct * 1000) / 10}% = {glideboardLoad} lbs)
                     </span>
                   </div>
                   <select
@@ -1124,14 +1297,18 @@
                     onChange={(e) => setTgLevel(Number(e.target.value))}
                     className={`w-full bg-brand-base border border-slate-700 rounded-lg p-2.5 text-xs font-bold text-brand-text ${FOCUS_RING}`}
                   >
-                    {TG_FIT_LEVELS.map((lvl) => (
-                      <option key={lvl.level} value={lvl.level}>
-                        Level {lvl.level} ({lvl.angle} Incline - {Math.round(lvl.bodyWeightPct * 100)}% BW)
-                      </option>
-                    ))}
+                    {activeMachine.levels.map((lvl) => {
+                      const pct = usePulleys ? lvl.bodyWeightPct * 0.5 : lvl.bodyWeightPct;
+                      return (
+                        <option key={lvl.level} value={lvl.level}>
+                          Level {lvl.level} ({lvl.angle} Incline — {Math.round(pct * 1000) / 10}% BW)
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
 
+                {/* Band Selector */}
                 <div>
                   <div className="flex justify-between items-center mb-1.5">
                     <label htmlFor="band-select" className="text-xs font-bold text-brand-text">Serious Steel Band:</label>
@@ -1149,51 +1326,65 @@
                   </select>
                 </div>
 
+                {/* Effective Load Bar Chart */}
                 <div className="bg-brand-base p-3.5 rounded-xl border border-slate-800 space-y-2">
                   <div className="flex justify-between items-center text-[11px] font-mono">
-                    <span className="text-brand-muted uppercase font-bold">Effective Load Graph</span>
+                    <span className="text-brand-muted uppercase font-bold">
+                      {activeMachine.shortName} Load Curve {usePulleys ? '(Pulleys)' : '(Direct)'}
+                    </span>
                     <span className="text-brand-cyan font-black text-xs">Total: {totalLoad} lbs</span>
                   </div>
-                  <div className="relative h-32 w-full flex items-end justify-between pt-5 px-0.5 border-b border-slate-800 gap-0.5">
-                    {TG_FIT_LEVELS.map((l) => {
-                      const barCalc = calculateEffectiveLoad(parsedBodyWeight, l.level, selectedBand);
-                      const isSelected = l.level === tgLevel;
-                      const isRecommended = lastLogForActive && lastLogForActive.recommendedLevel === l.level;
-                      const isLastUsed = lastLogForActive && lastLogForActive.tgLevel === l.level;
-                      const heightPct = Math.min(100, Math.max(15, (barCalc.totalLoad / 180) * 100));
+                  <div className="overflow-x-auto no-scrollbar">
+                    <div
+                      className="relative h-32 flex items-end justify-between pt-5 px-0.5 border-b border-slate-800 gap-0.5"
+                      style={{ minWidth: activeMachine.levels.length > 12 ? `${activeMachine.levels.length * 28}px` : '100%' }}
+                    >
+                      {activeMachine.levels.map((l) => {
+                        const barCalc = calculateEffectiveLoad(
+                          parsedBodyWeight,
+                          activeMachine.levels,
+                          l.level,
+                          selectedBand,
+                          usePulleys
+                        );
+                        const isSelected = l.level === tgLevel;
+                        const isRecommended = lastLogForActive && lastLogForActive.recommendedLevel === l.level;
+                        const isLastUsed = lastLogForActive && lastLogForActive.tgLevel === l.level;
+                        const heightPct = Math.min(100, Math.max(15, (barCalc.totalLoad / maxBarScale) * 100));
 
-                      return (
-                        <button
-                          key={l.level}
-                          type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => setTgLevel(l.level)}
-                          className={`flex-1 flex flex-col items-center h-full justify-end rounded-t relative ${FOCUS_RING}`}
-                        >
-                          {isRecommended && (
-                            <span className="absolute -top-4 text-[10px] font-black text-emerald-300" title="Recommended target">
-                              ★
+                        return (
+                          <button
+                            key={l.level}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => setTgLevel(l.level)}
+                            className={`flex-1 flex flex-col items-center h-full justify-end rounded-t relative ${FOCUS_RING}`}
+                          >
+                            {isRecommended && (
+                              <span className="absolute -top-4 text-[10px] font-black text-emerald-300" title="Recommended target">
+                                ★
+                              </span>
+                            )}
+                            <span className="text-[8px] font-mono mb-1 text-slate-400">{barCalc.totalLoad}</span>
+                            <div
+                              className={`w-full rounded-t transition-all ${
+                                isSelected
+                                  ? 'bg-brand-cyan shadow-md shadow-cyan-500/30'
+                                  : isRecommended
+                                  ? 'bg-emerald-500/40 border border-emerald-400'
+                                  : isLastUsed
+                                  ? 'bg-slate-700 border border-slate-500 border-dashed'
+                                  : 'bg-slate-800 hover:bg-slate-700'
+                              }`}
+                              style={{ height: `${heightPct}%` }}
+                            />
+                            <span className={`text-[8px] font-mono mt-1 ${isSelected ? 'text-brand-cyan font-bold' : isRecommended ? 'text-emerald-300 font-bold' : 'text-slate-500'}`}>
+                              L{l.level}
                             </span>
-                          )}
-                          <span className="text-[8px] sm:text-[9px] font-mono mb-1 text-slate-400">{barCalc.totalLoad}</span>
-                          <div
-                            className={`w-full rounded-t transition-all ${
-                              isSelected
-                                ? 'bg-brand-cyan shadow-md shadow-cyan-500/30'
-                                : isRecommended
-                                ? 'bg-emerald-500/40 border border-emerald-400'
-                                : isLastUsed
-                                ? 'bg-slate-700 border border-slate-500 border-dashed'
-                                : 'bg-slate-800 hover:bg-slate-700'
-                            }`}
-                            style={{ height: `${heightPct}%` }}
-                          />
-                          <span className={`text-[8px] sm:text-[9px] font-mono mt-1 ${isSelected ? 'text-brand-cyan font-bold' : isRecommended ? 'text-emerald-300 font-bold' : 'text-slate-500'}`}>
-                            L{l.level}
-                          </span>
-                        </button>
-                      );
-                    })}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                   {lastLogForActive && (
                     <div className="flex justify-center gap-4 text-[9px] font-mono text-brand-muted pt-0.5">
