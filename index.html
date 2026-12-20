@@ -31,6 +31,7 @@
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
   <style>
     body {
       background-color: #0b0f19;
@@ -52,7 +53,18 @@
   <script type="text/babel">
     const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
-    const MUSCLE_GROUPS = ['ALL', 'CHEST', 'BACK', 'SHOULDERS', 'ARMS', 'LEGS', 'CORE'];
+    const MUSCLE_GROUPS = [
+      'ALL',
+      'CHEST',
+      'BACK',
+      'SHOULDERS',
+      'ARMS',
+      'LEGS',
+      'CORE',
+      'HIP MOBILITY',
+      'BACK MOBILITY',
+      'TOTAL BODY RELEASE',
+    ];
 
     const TG_FIT_LEVELS = [
       { level: 1, angle: '5.2°', bodyWeightPct: 0.38 },
@@ -72,47 +84,6 @@
       { id: 'purple', label: '#2 Purple (30–50 lbs)', shortLabel: '#2 Purple', tension: 40 },
       { id: 'green', label: '#3 Green (50–80 lbs)', shortLabel: '#3 Green', tension: 65 },
       { id: 'blue', label: '#4 Blue (60–120 lbs)', shortLabel: '#4 Blue', tension: 90 },
-    ];
-
-    const EXERCISES = [
-      // CHEST
-      { id: 'chest-press', name: 'Seated Chest Press', category: 'CHEST', difficulty: 'Beginner', defaultLevel: 'Level 5–7', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['bench press', 'flat press'], timestampLabel: '01:15', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=75', description: 'Sit facing away from the tower with cables under arms. Press handles forward until elbows reach soft lockout.' },
-      { id: 'incline-fly', name: 'Incline Chest Fly', category: 'CHEST', difficulty: 'Intermediate', defaultLevel: 'Level 4–6', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['pec fly', 'chest fly'], timestampLabel: '02:40', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=160', description: 'Keep a slight bend in elbows and sweep handles together in a wide hugging arc at mid-chest height.' },
-      { id: 'decline-press', name: 'Decline Press (Facing Tower)', category: 'CHEST', difficulty: 'Intermediate', defaultLevel: 'Level 5–7', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['lower chest press'], timestampLabel: '04:10', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=250', description: 'Lie prone or seated high on glideboard and press downward toward hips to target lower pectoral fibers.' },
-      { id: 'pushup-glideboard', name: 'Incline Glideboard Push-Up', category: 'CHEST', difficulty: 'Beginner', defaultLevel: 'Level 3–6', targetReps: '12–15 + 5x3–5', equipment: 'Glideboard Base', aliases: ['pushup', 'push-ups'], timestampLabel: '05:30', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=330', description: 'Hands on bottom edge of glideboard, body planked. Lower chest to board and press smoothly.' },
-      { id: 'crossover-press', name: 'Single-Arm Crossover Press', category: 'CHEST', difficulty: 'Advanced', defaultLevel: 'Level 4–6', targetReps: '12–15 + 5x3–5', equipment: 'Single Pulley', aliases: ['cross chest press'], timestampLabel: '06:45', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=405', description: 'Press one handle across the midline of the chest for peak inner pectoral contraction.' },
-
-      // BACK
-      { id: 'seated-row', name: 'Seated High-to-Low Row', category: 'BACK', difficulty: 'Beginner', defaultLevel: 'Level 5–8', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['cable row', 'lat row'], timestampLabel: '08:12', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=492', description: 'Sit facing the tower with legs extended. Pull handles toward lower ribs while squeezing shoulder blades together.' },
-      { id: 'pullover', name: 'Supine Lat Pullover', category: 'BACK', difficulty: 'Beginner', defaultLevel: 'Level 5–7', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['lat pullover', 'straight arm pullover'], timestampLabel: '09:50', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=590', description: 'Lie on your back facing away from the tower. Keep arms nearly straight and pull handles from overhead down to thighs.' },
-      { id: 'pulldown-prone', name: 'Prone Lat Pulldown', category: 'BACK', difficulty: 'Intermediate', defaultLevel: 'Level 6–8', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['lat pulldown', 'chin up motion'], timestampLabel: '11:20', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=680', description: 'Lie chest-down facing the tower and drive elbows down toward your sides in a wide pulldown arc.' },
-      { id: 'rear-delt-row', name: 'Wide Rear-Delt & Rhomboid Row', category: 'BACK', difficulty: 'Intermediate', defaultLevel: 'Level 4–6', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['high row', 'upper back row'], timestampLabel: '12:45', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=765', description: 'Pull handles wide with elbows flared at shoulder height to target upper back and posterior deltoids.' },
-      { id: 'iron-cross', name: 'Supine Iron Cross Pull', category: 'BACK', difficulty: 'Advanced', defaultLevel: 'Level 4–6', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['lat sweep'], timestampLabel: '14:05', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=845', description: 'From a T-position overhead, sweep straight arms down to your hips against continuous cable tension.' },
-
-      // SHOULDERS
-      { id: 'shoulder-press', name: 'Incline Overhead Shoulder Press', category: 'SHOULDERS', difficulty: 'Intermediate', defaultLevel: 'Level 4–6', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['overhead press', 'military press'], timestampLabel: '15:30', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=930', description: 'Lie supine facing away from tower and press handles overhead along the angle of the glideboard.' },
-      { id: 'lateral-raise', name: 'Seated Lateral Raise', category: 'SHOULDERS', difficulty: 'Intermediate', defaultLevel: 'Level 2–4', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['side raise', 'side delt'], timestampLabel: '17:00', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=1020', description: 'Sit upright facing the tower and raise handles out to the sides to shoulder height with soft elbows.' },
-      { id: 'front-raise', name: 'Supine Alternating Front Raise', category: 'SHOULDERS', difficulty: 'Beginner', defaultLevel: 'Level 3–5', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['anterior delt raise'], timestampLabel: '18:20', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=1100', description: 'Lie back facing away from tower and raise straight arms forward from thighs to eye level.' },
-      { id: 'upright-row', name: 'Seated Cable Upright Row', category: 'SHOULDERS', difficulty: 'Beginner', defaultLevel: 'Level 4–6', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['trap pull'], timestampLabel: '19:40', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=1180', description: 'Sit facing the tower and lead with elbows to pull handles upward toward the collarbone.' },
-      { id: 'face-pull', name: 'Seated High Face Pull', category: 'SHOULDERS', difficulty: 'Beginner', defaultLevel: 'Level 3–5', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['external rotation', 'rear delt'], timestampLabel: '21:05', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=1265', description: 'Pull handles toward forehead while externally rotating thumbs backward at the peak of each rep.' },
-
-      // ARMS
-      { id: 'bicep-curl', name: 'Seated Bicep Curl', category: 'ARMS', difficulty: 'Beginner', defaultLevel: 'Level 4–6', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['arm curl', 'biceps'], timestampLabel: '22:30', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=1350', description: 'Sit facing the tower with upper arms pinned to your ribs. Curl palms toward shoulders without swinging.' },
-      { id: 'tricep-extension', name: 'Supine Overhead Tricep Extension', category: 'ARMS', difficulty: 'Beginner', defaultLevel: 'Level 4–6', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['skullcrusher', 'triceps'], timestampLabel: '23:55', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=1435', description: 'Lie facing away from tower with elbows pointed toward ceiling. Extend forearms straight overhead.' },
-      { id: 'tricep-kickback', name: 'Prone Tricep Kickback', category: 'ARMS', difficulty: 'Intermediate', defaultLevel: 'Level 3–5', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['cable kickback'], timestampLabel: '25:15', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=1515', description: 'Lie chest-down facing the tower with upper arms parallel to torso. Extend handles back to full tricep lock.' },
-      { id: 'hammer-curl', name: 'Seated Neutral Hammer Curl', category: 'ARMS', difficulty: 'Beginner', defaultLevel: 'Level 4–7', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['brachialis curl'], timestampLabel: '26:30', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=1590', description: 'Curl handles with palms facing each other throughout the entire range to target brachialis and forearms.' },
-
-      // LEGS
-      { id: 'squat-press', name: 'Supine Glideboard Squat', category: 'LEGS', difficulty: 'Beginner', defaultLevel: 'Level 6–8 + Band', targetReps: '12–15 + 5x3–5', equipment: 'Squat Stand + Bands', aliases: ['leg press', 'squats'], timestampLabel: '28:00', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=1680', description: 'Lie supine with feet shoulder-width on the squat stand. Lower to 90° knee flexion and drive through heels.' },
-      { id: 'single-leg-squat', name: 'Single-Leg Glideboard Press', category: 'LEGS', difficulty: 'Intermediate', defaultLevel: 'Level 5–7', targetReps: '12–15 + 5x3–5', equipment: 'Squat Stand', aliases: ['pistol squat', 'unilateral leg press'], timestampLabel: '29:45', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=1785', description: 'Plant one foot centered on the squat stand and press smoothly through full range without hip shift.' },
-      { id: 'calf-raise', name: 'Supine Straight-Leg Calf Raise', category: 'LEGS', difficulty: 'Beginner', defaultLevel: 'Level 6–8 + Band', targetReps: '15–20 + 5x3–5', equipment: 'Squat Stand + Bands', aliases: ['calf press', 'gastrocnemius'], timestampLabel: '31:10', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=1870', description: 'Place balls of feet on bottom edge of squat stand with knees locked and press through full ankle extension.' },
-      { id: 'hamstring-curl', name: 'Seated Hamstring Pull-In', category: 'LEGS', difficulty: 'Intermediate', defaultLevel: 'Level 4–6', targetReps: '12–15 + 5x3–5', equipment: 'Foot Harness / Wing', aliases: ['leg curl', 'hamstrings'], timestampLabel: '32:35', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=1955', description: 'Hook heels onto wing attachment or ankle cuff and pull heels tightly toward glutes.' },
-      { id: 'split-lunge', name: 'Rear-Foot Elevated Split Squat', category: 'LEGS', difficulty: 'Advanced', defaultLevel: 'Level 3–5', targetReps: '12–15 + 5x3–5', equipment: 'Glideboard Base', aliases: ['bulgarian split squat', 'lunge'], timestampLabel: '34:00', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=2040', description: 'Stand facing away with back foot resting on glideboard. Drop back knee smoothly while front shin stays vertical.' },
-
-      // CORE
-      { id: 'ab-crunch', name: 'Kneeling Cable Ab Crunch', category: 'CORE', difficulty: 'Beginner', defaultLevel: 'Level 4–6', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['cable crunch', 'abs'], timestampLabel: '35:30', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=2130', description: 'Kneel facing the tower holding handles near temples. Curl ribs toward pelvis using abdominal contraction.' },
-      { id: 'oblique-twist', name: 'Seated Torso Rotation (Woodchop)', category: 'CORE', difficulty: 'Intermediate', defaultLevel: 'Level 3–5', targetReps: '12–15 + 5x3–5', equipment: 'Pulleys + Glideboard', aliases: ['russian twist', 'obliques'], timestampLabel: '37:00', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=2220', description: 'Sit sideways on glideboard holding both handles together and rotate torso across center line.' },
-      { id: 'pike-pull', name: 'Glideboard Pike Pull-Up', category: 'CORE', difficulty: 'Advanced', defaultLevel: 'Level 4–7', targetReps: '12–15 + 5x3–5', equipment: 'Glideboard Base', aliases: ['ab pike', 'jackknife'], timestampLabel: '38:25', videoUrl: 'https://youtu.be/YKTdFmmvjYc?t=2305', description: 'Hands planted on bottom frame, feet on glideboard. Hinge hips upward into an inverted V using lower abs.' },
     ];
 
     const TABS = [
@@ -176,6 +147,13 @@
         thumbnailUrl: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
         watchUrl: url,
       };
+    }
+
+    function formatSecToLabel(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
     }
 
     function calculateEffectiveLoad(bodyWeightLbs, tgLevel, bandId) {
@@ -277,7 +255,6 @@
         };
       }
 
-      // just_right
       return {
         tgLevel: safeLevel,
         bandId: bandId || 'none',
@@ -349,7 +326,12 @@
             <span className="text-brand-cyan font-bold">● Load ({loads[0]} → {loads[loads.length - 1]} lbs)</span>
             <span className="text-brand-amber font-bold">● Reps ({reps[0]} → {reps[reps.length - 1]})</span>
           </div>
-          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-14 overflow-visible" role="img" aria-label="Progression sparkline for working load and total reps">
+          <svg
+            viewBox={`0 0 ${width} ${height}`}
+            className="w-full h-14 overflow-visible"
+            role="img"
+            aria-label="Progression sparkline for working load and total reps"
+          >
             <polyline fill="none" stroke="#fbbf24" strokeWidth="2" strokeDasharray="3 2" strokeLinecap="round" strokeLinejoin="round" points={repPoints} opacity="0.85" />
             <polyline fill="none" stroke="#22d3ee" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={loadPoints} />
             {chronological.map((entry, i) => {
@@ -383,11 +365,40 @@
 
     function App() {
       const [activeTab, setActiveTab] = useState('pick');
-      const [isMuted, setIsMuted] = useState(() => localStorage.getItem('myorep-muted') === 'true');
+      const [isMuted, setIsMuted] = useState(() => {
+        try { return localStorage.getItem('myorep-muted') === 'true'; } catch { return false; }
+      });
+
+      // Custom YouTube Exercise Library (starts empty, saved in localStorage)
+      const [exercises, setExercises] = useState(() => {
+        try {
+          const raw = localStorage.getItem('myorep-custom-exercises');
+          return raw ? JSON.parse(raw) : [];
+        } catch {
+          return [];
+        }
+      });
+
+      useEffect(() => {
+        try { localStorage.setItem('myorep-custom-exercises', JSON.stringify(exercises)); } catch {}
+      }, [exercises]);
+
+      // Add Custom Exercise Form State
+      const [showAddForm, setShowAddForm] = useState(exercises.length === 0);
+      const [newName, setNewName] = useState('');
+      const [newCategory, setNewCategory] = useState('CHEST');
+      const [newEquipment, setNewEquipment] = useState('Pulleys + Glideboard');
+      const [newVideoUrl, setNewVideoUrl] = useState('');
+      const [newStartSec, setNewStartSec] = useState(0);
+      const [newNotes, setNewNotes] = useState('');
+      const ytPlayerRef = useRef(null);
+
       const [searchQuery, setSearchQuery] = useState('');
       const [selectedMuscle, setSelectedMuscle] = useState('ALL');
-      const [selectedExerciseId, setSelectedExerciseId] = useState(EXERCISES[0].id);
-      const [userBodyWeightStr, setUserBodyWeightStr] = useState(() => localStorage.getItem('myorep-bw') || '180');
+      const [selectedExerciseId, setSelectedExerciseId] = useState(() => exercises[0]?.id || '');
+      const [userBodyWeightStr, setUserBodyWeightStr] = useState(() => {
+        try { return localStorage.getItem('myorep-bw') || '180'; } catch { return '180'; }
+      });
       const [tgLevel, setTgLevel] = useState(5);
       const [selectedBand, setSelectedBand] = useState('none');
 
@@ -401,7 +412,7 @@
       const [rpeOutcome, setRpeOutcome] = useState('just_right');
       const [nextAction, setNextAction] = useState('stay_reps');
 
-      // Deadline timer
+      // Drift-proof rest timer
       const [deadlinePerfMs, setDeadlinePerfMs] = useState(null);
       const [restTimer, setRestTimer] = useState(0);
       const lastTickSecRef = useRef(null);
@@ -415,7 +426,7 @@
           return [];
         }
       });
-      const [historyView, setHistoryView] = useState('date'); // 'date' | 'exercise'
+      const [historyView, setHistoryView] = useState('date');
       const [historyMuscle, setHistoryMuscle] = useState('ALL');
       const [historySearch, setHistorySearch] = useState('');
       const [lastDeletedEntry, setLastDeletedEntry] = useState(null);
@@ -432,6 +443,92 @@
       useEffect(() => {
         try { localStorage.setItem('myorep-bw', userBodyWeightStr); } catch {}
       }, [userBodyWeightStr]);
+
+      // YouTube IFrame Player preview for Add Exercise form
+      const previewParsed = useMemo(() => parseYouTubeUrl(newVideoUrl), [newVideoUrl]);
+
+      useEffect(() => {
+        if (!showAddForm || !previewParsed.videoId) return;
+        let cancelled = false;
+
+        const initPlayer = () => {
+          if (cancelled || !window.YT || !window.YT.Player) return;
+          if (ytPlayerRef.current && ytPlayerRef.current.destroy) {
+            ytPlayerRef.current.destroy();
+          }
+          ytPlayerRef.current = new window.YT.Player('custom-yt-player', {
+            videoId: previewParsed.videoId,
+            playerVars: { rel: 0, modestbranding: 1 },
+          });
+        };
+
+        if (window.YT && window.YT.Player) {
+          initPlayer();
+        } else {
+          const prev = window.onYouTubeIframeAPIReady;
+          window.onYouTubeIframeAPIReady = () => {
+            if (prev) prev();
+            initPlayer();
+          };
+        }
+
+        return () => {
+          cancelled = true;
+          if (ytPlayerRef.current && ytPlayerRef.current.destroy) {
+            ytPlayerRef.current.destroy();
+            ytPlayerRef.current = null;
+          }
+        };
+      }, [showAddForm, previewParsed.videoId]);
+
+      const handleGrabTimestamp = () => {
+        try {
+          if (ytPlayerRef.current && typeof ytPlayerRef.current.getCurrentTime === 'function') {
+            setNewStartSec(Math.floor(ytPlayerRef.current.getCurrentTime()));
+          }
+        } catch {}
+      };
+
+      const handleSaveCustomExercise = (e) => {
+        e.preventDefault();
+        if (!newName.trim()) return;
+        const start = Math.max(0, Math.floor(Number(newStartSec) || 0));
+        let finalUrl = newVideoUrl.trim();
+        if (previewParsed.videoId && start > 0) {
+          finalUrl = `https://youtu.be/${previewParsed.videoId}?t=${start}`;
+        }
+
+        const created = {
+          id: `custom-${Date.now()}`,
+          isCustom: true,
+          name: newName.trim(),
+          category: newCategory,
+          difficulty: 'Custom',
+          defaultLevel: 'Level 5',
+          targetReps: '12–15 + 5x3–5',
+          equipment: newEquipment.trim() || 'Total Gym FIT',
+          aliases: [],
+          timestampLabel: formatSecToLabel(start),
+          videoUrl: finalUrl,
+          description: newNotes.trim() || 'Custom Total Gym exercise.',
+        };
+
+        setExercises((prev) => [created, ...prev]);
+        setSelectedExerciseId(created.id);
+        setNewName('');
+        setNewVideoUrl('');
+        setNewStartSec(0);
+        setNewNotes('');
+        setShowAddForm(false);
+      };
+
+      const handleDeleteExercise = (id, e) => {
+        e.stopPropagation();
+        setExercises((prev) => prev.filter((ex) => ex.id !== id));
+        if (selectedExerciseId === id) {
+          setSelectedExerciseId('');
+        }
+      };
 
       const startRestTimer = useCallback((seconds = 15) => {
         lastTickSecRef.current = seconds;
@@ -477,25 +574,33 @@
 
       const filteredExercises = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        return EXERCISES.filter((ex) => {
-          const matchesGroup = selectedMuscle === 'ALL' || ex.category === sessionOrDefault(selectedMuscle);
+        return exercises.filter((ex) => {
+          const matchesGroup = selectedMuscle === 'ALL' || ex.category === selectedMuscle;
           if (!matchesGroup) return false;
           if (!q) return true;
           return (
             ex.name.toLowerCase().includes(q) ||
-            ex.equipment.toLowerCase().includes(q) ||
-            ex.aliases.some((a) => a.toLowerCase().includes(q))
+            (ex.equipment || '').toLowerCase().includes(q)
           );
         });
-      }, [selectedMuscle, searchQuery]);
-
-      function sessionOrDefault(m) {
-        return m || 'ALL';
-      }
+      }, [exercises, selectedMuscle, searchQuery]);
 
       const activeExercise = useMemo(() => {
-        return EXERCISES.find((ex) => ex.id === selectedExerciseId) || filteredExercises[0] || EXERCISES[0];
-      }, [selectedExerciseId, filteredExercises]);
+        return (
+          exercises.find((ex) => ex.id === selectedExerciseId) ||
+          filteredExercises[0] || {
+            id: 'none',
+            name: 'No Exercise Selected',
+            category: 'CHEST',
+            difficulty: '-',
+            targetReps: '12–15 + 5x3–5',
+            equipment: 'Total Gym FIT',
+            videoUrl: '',
+            timestampLabel: '00:00',
+            description: 'Add your first custom YouTube exercise inside Tab 1 (Pick) to get started.',
+          }
+        );
+      }, [exercises, selectedExerciseId, filteredExercises]);
 
       const lastLogForActive = useMemo(() => {
         return history.find((h) => h.exerciseId === activeExercise.id || h.exercise === activeExercise.name) || null;
@@ -539,7 +644,6 @@
           stopRestTimer(false);
           playGoChime(isMuted);
           setIsCompleted(true);
-          // Suggest smart default RPE outcome
           const allFives = nextMini.length === 5 && nextMini.every((r) => r >= 5);
           if (allFives) {
             setRpeOutcome('easy');
@@ -591,7 +695,8 @@
       };
 
       const handleRepeatFromHistory = (log) => {
-        const targetId = log.exerciseId || (EXERCISES.find((e) => e.name === log.exercise) || EXERCISES[0]).id;
+        const fallback = exercises[0];
+        const targetId = log.exerciseId || (exercises.find((e) => e.name === log.exercise) || fallback)?.id || '';
         setSelectedExerciseId(targetId);
         if (log.recommendedLevel) setTgLevel(log.recommendedLevel);
         else if (log.tgLevel) setTgLevel(log.tgLevel);
@@ -611,7 +716,6 @@
         URL.revokeObjectURL(url);
       };
 
-      // History stats & filtered views
       const stats = useMemo(() => {
         const weekAgo = Date.now() - 7 * 86400000;
         const reps7d = history
@@ -624,7 +728,7 @@
       const filteredHistory = useMemo(() => {
         const q = historySearch.trim().toLowerCase();
         return history.filter((log) => {
-          const exMeta = EXERCISES.find((e) => e.id === log.exerciseId || e.name === log.exercise);
+          const exMeta = exercises.find((e) => e.id === log.exerciseId || e.name === log.exercise);
           const cat = log.category || (exMeta ? exMeta.category : '');
           if (historyMuscle !== 'ALL' && cat !== historyMuscle) return false;
           if (!q) return true;
@@ -634,7 +738,7 @@
             (log.targetNote || '').toLowerCase().includes(q)
           );
         });
-      }, [history, historyMuscle, historySearch]);
+      }, [history, exercises, historyMuscle, historySearch]);
 
       const groupedByDate = useMemo(() => {
         const order = ['Today', 'Yesterday', 'This Week', 'Earlier'];
@@ -697,7 +801,7 @@
             </button>
           </header>
 
-          {/* Sticky Mini Status Bar + 5-Tab Bar */}
+          {/* Sticky Mini Status Bar + 5-Tab Navigation */}
           <div className="sticky top-0 z-30 bg-brand-base/95 backdrop-blur pt-1 pb-3 space-y-2 border-b border-slate-800/80 mb-4">
             <div className="flex items-center justify-between gap-2 bg-brand-surface px-3 py-1.5 rounded-lg border border-slate-700/60 text-xs">
               <span className="font-bold text-brand-text truncate">{activeExercise.name}</span>
@@ -742,18 +846,112 @@
             </nav>
           </div>
 
-          {/* TAB 1: PICK */}
+          {/* TAB 1: PICK & ADD CUSTOM YOUTUBE EXERCISE */}
           {activeTab === 'pick' && (
             <main className="space-y-4">
               <section className="bg-brand-surface p-4 rounded-xl border border-slate-700/50 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-xs font-bold text-brand-muted uppercase tracking-wider">
+                    Custom YouTube Exercises ({exercises.length})
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddForm((prev) => !prev)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-black uppercase ${FOCUS_RING} ${
+                      showAddForm
+                        ? 'bg-slate-800 text-brand-muted border border-slate-700'
+                        : 'bg-brand-cyan text-brand-base'
+                    }`}
+                  >
+                    {showAddForm ? 'Close Form' : '+ Add YouTube Link'}
+                  </button>
+                </div>
+
+                {showAddForm && (
+                  <form onSubmit={handleSaveCustomExercise} className="space-y-3 pt-2 border-t border-slate-800">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <input
+                        type="text"
+                        required
+                        placeholder="Exercise name (e.g., Seated Row)"
+                        value={newName}
+                        onChange={(e) => setNewName(e.target.value)}
+                        className={`bg-brand-base border border-slate-700 rounded-lg px-3 py-2 text-xs text-brand-text ${FOCUS_RING}`}
+                      />
+                      <select
+                        value={newCategory}
+                        onChange={(e) => setNewCategory(e.target.value)}
+                        className={`bg-brand-base border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-brand-text ${FOCUS_RING}`}
+                      >
+                        {MUSCLE_GROUPS.filter((g) => g !== 'ALL').map((g) => (
+                          <option key={g} value={g}>{g}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <input
+                      type="url"
+                      placeholder="Paste YouTube URL (youtu.be or youtube.com)"
+                      value={newVideoUrl}
+                      onChange={(e) => setNewVideoUrl(e.target.value)}
+                      className={`w-full bg-brand-base border border-slate-700 rounded-lg px-3 py-2 text-xs text-brand-text ${FOCUS_RING}`}
+                    />
+
+                    {previewParsed.videoId && (
+                      <div className="space-y-2 bg-brand-base p-2.5 rounded-xl border border-slate-800">
+                        <div className="aspect-video w-full rounded-lg overflow-hidden bg-black">
+                          <div id="custom-yt-player" className="w-full h-full"></div>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={handleGrabTimestamp}
+                            className={`px-3 py-1.5 bg-brand-amber text-brand-base font-black text-xs rounded-lg uppercase ${FOCUS_RING}`}
+                          >
+                            Grab Current Timestamp
+                          </button>
+                          <div className="flex items-center gap-1.5 text-xs font-mono text-brand-cyan">
+                            <span>Start:</span>
+                            <input
+                              type="number"
+                              min="0"
+                              value={newStartSec}
+                              onChange={(e) => setNewStartSec(Math.max(0, Number(e.target.value) || 0))}
+                              className="w-16 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-center text-xs"
+                            />
+                            <span className="text-slate-400">({formatSecToLabel(newStartSec)})</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <input
+                      type="text"
+                      placeholder="Equipment or quick form cue (optional)"
+                      value={newNotes}
+                      onChange={(e) => setNewNotes(e.target.value)}
+                      className={`w-full bg-brand-base border border-slate-700 rounded-lg px-3 py-2 text-xs text-brand-text ${FOCUS_RING}`}
+                    />
+
+                    <button
+                      type="submit"
+                      className={`w-full py-2.5 bg-brand-cyan hover:bg-cyan-400 text-brand-base font-black text-xs rounded-lg uppercase tracking-wider ${FOCUS_RING}`}
+                    >
+                      Save Exercise to Library
+                    </button>
+                  </form>
+                )}
+              </section>
+
+              <section className="bg-brand-surface p-4 rounded-xl border border-slate-700/50 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <h2 className="text-xs font-bold text-brand-muted uppercase tracking-wider">1. Filter & Search</h2>
+                  <h2 className="text-xs font-bold text-brand-muted uppercase tracking-wider">Filter & Search</h2>
                   <input
                     type="search"
                     aria-label="Search exercises"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search exercise or alias..."
+                    placeholder="Search saved exercises..."
                     className={`w-full sm:w-48 bg-brand-base border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-brand-text ${FOCUS_RING}`}
                   />
                 </div>
@@ -764,7 +962,7 @@
                       type="button"
                       aria-pressed={selectedMuscle === group}
                       onClick={() => setSelectedMuscle(group)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-black ${FOCUS_RING} ${
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${FOCUS_RING} ${
                         selectedMuscle === group
                           ? 'bg-brand-cyan text-brand-base'
                           : 'bg-brand-base text-brand-muted border border-slate-800 hover:border-slate-700'
@@ -781,49 +979,75 @@
                   <h2 className="text-xs font-bold text-brand-muted uppercase tracking-wider">Tap to Select & Configure</h2>
                   <span className="text-[11px] font-bold text-brand-cyan">{filteredExercises.length} Available</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-                  {filteredExercises.map((ex) => {
-                    const isSelected = ex.id === activeExercise.id;
-                    const { thumbnailUrl } = parseYouTubeUrl(ex.videoUrl);
-                    const lastExLog = history.find((h) => h.exerciseId === ex.id || h.exercise === ex.name);
-                    return (
-                      <button
-                        key={ex.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => handleSelectExercise(ex.id, true)}
-                        className={`text-left rounded-xl border overflow-hidden p-2 flex flex-col justify-between transition-colors ${FOCUS_RING} ${
-                          isSelected
-                            ? 'bg-brand-base border-brand-cyan ring-2 ring-brand-cyan/60'
-                            : 'bg-brand-base border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        <div className="relative w-full rounded-lg overflow-hidden mb-2 bg-slate-900 aspect-video">
-                          {thumbnailUrl && <img src={thumbnailUrl} alt="" className="w-full h-full object-cover" loading="lazy" />}
-                          {lastExLog && (
-                            <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-950/90 border border-slate-700">
-                              {lastExLog.rpeOutcome === 'easy' ? (
-                                <span className="text-emerald-300">▲ L{lastExLog.recommendedLevel || lastExLog.tgLevel}</span>
-                              ) : lastExLog.rpeOutcome === 'missed' ? (
-                                <span className="text-rose-300">▼ L{lastExLog.recommendedLevel || lastExLog.tgLevel}</span>
-                              ) : (
-                                <span className="text-brand-amber">● L{lastExLog.recommendedLevel || lastExLog.tgLevel}</span>
-                              )}
+
+                {filteredExercises.length === 0 ? (
+                  <div className="text-center py-8 bg-brand-base rounded-xl border border-slate-800 space-y-1">
+                    <p className="text-xs font-bold text-brand-muted">No exercises saved yet.</p>
+                    <p className="text-[11px] text-slate-500">Use the form above to add your own YouTube exercise links.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                    {filteredExercises.map((ex) => {
+                      const isSelected = ex.id === activeExercise.id;
+                      const { thumbnailUrl } = parseYouTubeUrl(ex.videoUrl);
+                      const lastExLog = history.find((h) => h.exerciseId === ex.id || h.exercise === ex.name);
+                      return (
+                        <div
+                          key={ex.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleSelectExercise(ex.id, true)}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleSelectExercise(ex.id, true); }}
+                          className={`text-left rounded-xl border overflow-hidden p-2 flex flex-col justify-between transition-colors cursor-pointer ${FOCUS_RING} ${
+                            isSelected
+                              ? 'bg-brand-base border-brand-cyan ring-2 ring-brand-cyan/60'
+                              : 'bg-brand-base border-slate-800 hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="relative w-full rounded-lg overflow-hidden mb-2 bg-slate-900 aspect-video">
+                            {thumbnailUrl ? (
+                              <img src={thumbnailUrl} alt="" className="w-full h-full object-cover" loading="lazy" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-slate-500">
+                                No Thumbnail
+                              </div>
+                            )}
+                            {lastExLog && (
+                              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-slate-950/90 border border-slate-700">
+                                {lastExLog.rpeOutcome === 'easy' ? (
+                                  <span className="text-emerald-300">▲ L{lastExLog.recommendedLevel || lastExLog.tgLevel}</span>
+                                ) : lastExLog.rpeOutcome === 'missed' ? (
+                                  <span className="text-rose-300">▼ L{lastExLog.recommendedLevel || lastExLog.tgLevel}</span>
+                                ) : (
+                                  <span className="text-brand-amber">● L{lastExLog.recommendedLevel || lastExLog.tgLevel}</span>
+                                )}
+                              </span>
+                            )}
+                            {!lastExLog && completedExerciseIds.has(ex.id) && (
+                              <span className="absolute top-1 left-1 bg-emerald-500 text-brand-base text-[9px] font-black px-1.5 py-0.5 rounded uppercase">
+                                ✓ Logged
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              aria-label={`Delete ${ex.name}`}
+                              onClick={(e) => handleDeleteExercise(ex.id, e)}
+                              className="absolute top-1 right-1 bg-slate-950/85 text-slate-400 hover:text-rose-400 text-[10px] font-bold px-1.5 py-0.5 rounded"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                          <div>
+                            <span className={`text-xs font-bold line-clamp-2 block ${isSelected ? 'text-brand-cyan' : 'text-brand-text'}`}>
+                              {ex.name}
                             </span>
-                          )}
-                          {!lastExLog && completedExerciseIds.has(ex.id) && (
-                            <span className="absolute top-1 left-1 bg-emerald-500 text-brand-base text-[9px] font-black px-1.5 py-0.5 rounded uppercase">
-                              ✓ Logged
-                            </span>
-                          )}
+                            <span className="text-[10px] text-brand-muted font-mono">{ex.timestampLabel}</span>
+                          </div>
                         </div>
-                        <span className={`text-xs font-bold line-clamp-2 ${isSelected ? 'text-brand-cyan' : 'text-brand-text'}`}>
-                          {ex.name}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
             </main>
           )}
@@ -831,7 +1055,6 @@
           {/* TAB 2: LOAD */}
           {activeTab === 'load' && (
             <main className="space-y-4">
-              {/* Closed-Loop Coach Banner */}
               {lastLogForActive && (
                 <section
                   className={`p-3.5 rounded-xl border space-y-2 ${
@@ -927,7 +1150,6 @@
                   </select>
                 </div>
 
-                {/* Interactive Bar Graph with Last Used & Recommended Target markers */}
                 <div className="bg-brand-base p-3.5 rounded-xl border border-slate-800 space-y-2">
                   <div className="flex justify-between items-center text-[11px] font-mono">
                     <span className="text-brand-muted uppercase font-bold">Effective Load Graph</span>
@@ -1192,7 +1414,6 @@
                   </div>
                 )}
 
-                {/* Closed-Loop RPE Honest Review Card */}
                 {isCompleted && (
                   <div className="pt-3 border-t border-slate-800 space-y-4">
                     <div>
@@ -1230,7 +1451,6 @@
                       })}
                     </div>
 
-                    {/* Choice for how to adjust next time */}
                     {rpeOutcome === 'easy' && (
                       <div className="flex gap-2">
                         <button
@@ -1306,7 +1526,6 @@
           {/* TAB 5: HISTORY */}
           {activeTab === 'history' && (
             <main className="space-y-4">
-              {/* 3 Summary Stat Cards */}
               <div className="grid grid-cols-3 gap-2">
                 <div className="bg-brand-surface p-3 rounded-xl border border-slate-700/50 text-center">
                   <div className="text-[10px] font-bold text-brand-muted uppercase">Reps (7d)</div>
@@ -1322,7 +1541,6 @@
                 </div>
               </div>
 
-              {/* Filter & View Toggle Bar */}
               <div className="bg-brand-surface p-3 rounded-xl border border-slate-700/50 space-y-2.5">
                 <div className="flex items-center gap-2">
                   <button
@@ -1369,7 +1587,6 @@
                 </div>
               </div>
 
-              {/* History Entries */}
               {filteredHistory.length === 0 ? (
                 <div className="text-center py-12 bg-brand-surface rounded-xl border border-slate-700/50">
                   <p className="text-brand-muted text-sm font-semibold">No matching workouts logged yet.</p>
@@ -1464,7 +1681,6 @@
                 ))
               )}
 
-              {/* Bottom Utility Row */}
               {(history.length > 0 || lastDeletedEntry) && (
                 <div className="flex flex-wrap items-center justify-between gap-2 bg-brand-surface p-3 rounded-xl border border-slate-700/50">
                   <div className="flex items-center gap-2">
