@@ -281,7 +281,7 @@
       return {
         tgLevel: safeLevel,
         bandId: bandId || 'none',
-        note: `Stay at L${safeLevel} + ${BAND_OPTIONS[bandIdx].shortLabel}, beat${totalReps} reps`,
+        note: `Stay at L${safeLevel} + ${BAND_OPTIONS[bandIdx].shortLabel}, beat ${totalReps} reps`,
       };
     }
 
@@ -349,7 +349,7 @@
             <span className="text-brand-cyan font-bold">● Load ({loads[0]} → {loads[loads.length - 1]} lbs)</span>
             <span className="text-brand-amber font-bold">● Reps ({reps[0]} → {reps[reps.length - 1]})</span>
           </div>
-          <svg viewBox={`0 0 ${width}${height}`} className="w-full h-14 overflow-visible" role="img" aria-label="Progression sparkline for working load and total reps">
+          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-14 overflow-visible" role="img" aria-label="Progression sparkline for working load and total reps">
             <polyline fill="none" stroke="#fbbf24" strokeWidth="2" strokeDasharray="3 2" strokeLinecap="round" strokeLinejoin="round" points={repPoints} opacity="0.85" />
             <polyline fill="none" stroke="#22d3ee" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={loadPoints} />
             {chronological.map((entry, i) => {
@@ -575,7 +575,38 @@
           bandId: selectedBand,
           loadLbs: totalLoad,
           setting: `L${tgLevel} + ${selectedBandObj.shortLabel}`,
-          workingLoad: `${totalLoad} lbs`, activationReps, miniSets, totalReps: totalCurrentReps, rpeOutcome, nextAction, recommendedLevel: rec.tgLevel, recommendedBandId: rec.bandId, targetNote: rec.note, }; setHistory((prev) => [entry, ...prev]); resetSession(); setActiveTab('history'); };  const handleRepeatFromHistory = (log) => { const targetId = log.exerciseId \vert{}\vert{} (EXERCISES.find((e) => e.name === log.exercise) \vert{}\vert{} EXERCISES[0]).id; setSelectedExerciseId(targetId); if (log.recommendedLevel) setTgLevel(log.recommendedLevel); else if (log.tgLevel) setTgLevel(log.tgLevel); if (log.recommendedBandId) setSelectedBand(log.recommendedBandId); else if (log.bandId) setSelectedBand(log.bandId); resetSession(); setActiveTab('load'); };  const handleExportJson = () => { const blob = new Blob([JSON.stringify(history, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `kineticforge-history-${new Date().toISOString().slice(0, 10)}.json`;
+          workingLoad: `${totalLoad} lbs`,
+          activationReps,
+          miniSets,
+          totalReps: totalCurrentReps,
+          rpeOutcome,
+          nextAction,
+          recommendedLevel: rec.tgLevel,
+          recommendedBandId: rec.bandId,
+          targetNote: rec.note,
+        };
+        setHistory((prev) => [entry, ...prev]);
+        resetSession();
+        setActiveTab('history');
+      };
+
+      const handleRepeatFromHistory = (log) => {
+        const targetId = log.exerciseId || (EXERCISES.find((e) => e.name === log.exercise) || EXERCISES[0]).id;
+        setSelectedExerciseId(targetId);
+        if (log.recommendedLevel) setTgLevel(log.recommendedLevel);
+        else if (log.tgLevel) setTgLevel(log.tgLevel);
+        if (log.recommendedBandId) setSelectedBand(log.recommendedBandId);
+        else if (log.bandId) setSelectedBand(log.bandId);
+        resetSession();
+        setActiveTab('load');
+      };
+
+      const handleExportJson = () => {
+        const blob = new Blob([JSON.stringify(history, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kineticforge-history-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
       };
@@ -631,7 +662,8 @@
         if (!prev) return null;
         const loadDiff = parseNumericLoad(log) - parseNumericLoad(prev);
         const repDiff = (log.totalReps || 0) - (prev.totalReps || 0);
-        if (loadDiff > 0) return { text: `▲ +${loadDiff} lbs`, cls: 'text-emerald-300 bg-emerald-950/60 border-emerald-700/50' }; if (repDiff > 0) return { text: `▲ +${repDiff} reps`, cls: 'text-brand-cyan bg-cyan-950/60 border-cyan-700/50' };
+        if (loadDiff > 0) return { text: `▲ +${loadDiff} lbs`, cls: 'text-emerald-300 bg-emerald-950/60 border-emerald-700/50' };
+        if (repDiff > 0) return { text: `▲ +${repDiff} reps`, cls: 'text-brand-cyan bg-cyan-950/60 border-cyan-700/50' };
         if (loadDiff === 0 && repDiff === 0) return { text: '= Matched', cls: 'text-slate-300 bg-slate-800 border-slate-700' };
         return null;
       };
@@ -655,7 +687,7 @@
                 unlockAudio();
                 setIsMuted((prev) => !prev);
               }}
-              className={`px-2.5 py-1 rounded text-[11px] font-bold border ${FOCUS_RING}${
+              className={`px-2.5 py-1 rounded text-[11px] font-bold border ${FOCUS_RING} ${
                 isMuted
                   ? 'bg-rose-950/60 text-rose-300 border-rose-700/60'
                   : 'bg-brand-surface text-brand-cyan border-slate-700'
@@ -694,7 +726,13 @@
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setActiveTab(t.id)}
-                    className={`py-2 px-1 rounded-lg text-[10px] sm:text-xs font-black transition-all flex flex-col items-center leading-tight ${FOCUS_RING} ${ isActive ? 'bg-brand-cyan text-brand-base shadow-md' : 'text-brand-muted hover:text-brand-text' }`} > <span className={`text-[9px] font-mono ${isActive ? 'text-brand-base/80' : 'text-slate-500'}`}>
+                    className={`py-2 px-1 rounded-lg text-[10px] sm:text-xs font-black transition-all flex flex-col items-center leading-tight ${FOCUS_RING} ${
+                      isActive
+                        ? 'bg-brand-cyan text-brand-base shadow-md'
+                        : 'text-brand-muted hover:text-brand-text'
+                    }`}
+                  >
+                    <span className={`text-[9px] font-mono ${isActive ? 'text-brand-base/80' : 'text-slate-500'}`}>
                       {t.step}
                     </span>
                     <span>{t.label}</span>
@@ -726,7 +764,7 @@
                       type="button"
                       aria-pressed={selectedMuscle === group}
                       onClick={() => setSelectedMuscle(group)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-black ${FOCUS_RING}${
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-black ${FOCUS_RING} ${
                         selectedMuscle === group
                           ? 'bg-brand-cyan text-brand-base'
                           : 'bg-brand-base text-brand-muted border border-slate-800 hover:border-slate-700'
@@ -754,7 +792,7 @@
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => handleSelectExercise(ex.id, true)}
-                        className={`text-left rounded-xl border overflow-hidden p-2 flex flex-col justify-between transition-colors ${FOCUS_RING}${
+                        className={`text-left rounded-xl border overflow-hidden p-2 flex flex-col justify-between transition-colors ${FOCUS_RING} ${
                           isSelected
                             ? 'bg-brand-base border-brand-cyan ring-2 ring-brand-cyan/60'
                             : 'bg-brand-base border-slate-800 hover:border-slate-700'
@@ -918,7 +956,16 @@
                           )}
                           <span className="text-[9px] font-mono mb-1 text-slate-400">{barCalc.totalLoad}</span>
                           <div
-                            className={`w-full rounded-t transition-all ${ isSelected ? 'bg-brand-cyan shadow-md shadow-cyan-500/30' : isRecommended ? 'bg-emerald-500/40 border border-emerald-400' : isLastUsed ? 'bg-slate-700 border border-slate-500 border-dashed' : 'bg-slate-800 hover:bg-slate-700' }`} style={{ height: `${heightPct}%` }}
+                            className={`w-full rounded-t transition-all ${
+                              isSelected
+                                ? 'bg-brand-cyan shadow-md shadow-cyan-500/30'
+                                : isRecommended
+                                ? 'bg-emerald-500/40 border border-emerald-400'
+                                : isLastUsed
+                                ? 'bg-slate-700 border border-slate-500 border-dashed'
+                                : 'bg-slate-800 hover:bg-slate-700'
+                            }`}
+                            style={{ height: `${heightPct}%` }}
                           />
                           <span className={`text-[9px] font-mono mt-1 ${isSelected ? 'text-brand-cyan font-bold' : isRecommended ? 'text-emerald-300 font-bold' : 'text-slate-500'}`}>
                             L{l.level}
@@ -1110,7 +1157,7 @@
                           type="button"
                           aria-pressed={isSelected}
                           onClick={() => setSelectedReps(reps)}
-                          className={`w-full text-left p-3 rounded-xl border flex items-center justify-between ${FOCUS_RING}${
+                          className={`w-full text-left p-3 rounded-xl border flex items-center justify-between ${FOCUS_RING} ${
                             isSelected
                               ? 'bg-brand-base border-brand-cyan text-brand-text ring-1 ring-brand-cyan'
                               : 'bg-brand-base border-slate-800 hover:border-slate-700 text-brand-muted'
@@ -1118,4 +1165,369 @@
                         >
                           <div className="flex items-center gap-3">
                             <span
-                              className={`w-
+                              className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-sm ${
+                                isSelected ? 'bg-brand-cyan text-brand-base' : 'bg-slate-800 text-brand-muted'
+                              }`}
+                            >
+                              {reps}
+                            </span>
+                            <span className="text-xs font-bold">{label}</span>
+                          </div>
+                          {isSelected && <span className="text-xs font-black text-brand-cyan uppercase">✓</span>}
+                        </button>
+                      );
+                    })}
+
+                    {selectedReps !== null && (
+                      <button
+                        type="button"
+                        onClick={handleConfirmAndStartRest}
+                        className={`w-full py-3 bg-brand-cyan hover:bg-cyan-400 text-brand-base font-black text-xs rounded-xl uppercase tracking-wider mt-2 ${FOCUS_RING}`}
+                      >
+                        {selectedReps >= 3
+                          ? `Confirm ${selectedReps} Reps & Start 5-Breath Rest ➔`
+                          : `Confirm ${selectedReps} Reps & Review Round ➔`}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Closed-Loop RPE Honest Review Card */}
+                {isCompleted && (
+                  <div className="pt-3 border-t border-slate-800 space-y-4">
+                    <div>
+                      <span className="text-xs font-black text-brand-cyan uppercase tracking-wider block">
+                        Round Complete — Honest RPE Check
+                      </span>
+                      <p className="text-xs text-brand-muted mt-0.5">How did this round feel? This sets your next-time guidance.</p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2">
+                      {[
+                        { id: 'easy', icon: '▲', title: 'Easy', sub: 'Owned It', defaultAction: 'increase_level', activeCls: 'bg-emerald-950/80 border-emerald-400 text-emerald-300' },
+                        { id: 'just_right', icon: '●', title: 'Just Right', sub: 'RPE 8', defaultAction: 'stay_reps', activeCls: 'bg-amber-950/80 border-brand-amber text-brand-amber' },
+                        { id: 'missed', icon: '▼', title: 'Missed', sub: 'Too Heavy', defaultAction: 'decrease_level', activeCls: 'bg-rose-950/80 border-rose-400 text-rose-300' },
+                      ].map((opt) => {
+                        const isSelected = rpeOutcome === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => {
+                              setRpeOutcome(opt.id);
+                              setNextAction(opt.defaultAction);
+                            }}
+                            className={`p-3 rounded-xl border text-center transition-all ${FOCUS_RING} ${
+                              isSelected ? opt.activeCls : 'bg-brand-base border-slate-800 text-brand-muted hover:border-slate-700'
+                            }`}
+                          >
+                            <div className="text-base font-black">{opt.icon}</div>
+                            <div className="text-xs font-black mt-0.5">{opt.title}</div>
+                            <div className="text-[10px] opacity-80">{opt.sub}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Choice for how to adjust next time */}
+                    {rpeOutcome === 'easy' && (
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setNextAction('increase_level')}
+                          className={`flex-1 py-2 rounded-lg text-xs font-bold border ${
+                            nextAction === 'increase_level'
+                              ? 'bg-emerald-900/50 border-emerald-400 text-emerald-200'
+                              : 'bg-brand-base border-slate-800 text-brand-muted'
+                          }`}
+                        >
+                          +1 Incline Level
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNextAction('add_band')}
+                          className={`flex-1 py-2 rounded-lg text-xs font-bold border ${
+                            nextAction === 'add_band'
+                              ? 'bg-emerald-900/50 border-emerald-400 text-emerald-200'
+                              : 'bg-brand-base border-slate-800 text-brand-muted'
+                          }`}
+                        >
+                          Step Up Band
+                        </button>
+                      </div>
+                    )}
+
+                    {rpeOutcome === 'missed' && (
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setNextAction('decrease_level')}
+                          className={`flex-1 py-2 rounded-lg text-xs font-bold border ${
+                            nextAction === 'decrease_level'
+                              ? 'bg-rose-900/50 border-rose-400 text-rose-200'
+                              : 'bg-brand-base border-slate-800 text-brand-muted'
+                          }`}
+                        >
+                          -1 Incline Level
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNextAction('drop_band')}
+                          className={`flex-1 py-2 rounded-lg text-xs font-bold border ${
+                            nextAction === 'drop_band'
+                              ? 'bg-rose-900/50 border-rose-400 text-rose-200'
+                              : 'bg-brand-base border-slate-800 text-brand-muted'
+                          }`}
+                        >
+                          Drop Band
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="bg-brand-base p-3 rounded-lg border border-slate-800 flex items-center justify-between text-xs">
+                      <span className="text-brand-muted">Next-Time Plan:</span>
+                      <strong className="text-brand-cyan">{liveRecPreview.note}</strong>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleSaveWorkout}
+                      className={`w-full py-3 bg-brand-cyan hover:bg-cyan-400 text-brand-base font-black text-xs rounded-xl uppercase tracking-wider shadow-lg ${FOCUS_RING}`}
+                    >
+                      Save Round & View History ➔
+                    </button>
+                  </div>
+                )}
+              </section>
+            </main>
+          )}
+
+          {/* TAB 5: HISTORY */}
+          {activeTab === 'history' && (
+            <main className="space-y-4">
+              {/* 3 Summary Stat Cards */}
+              <div className="grid grid-cols-3 gap-2">
+                <div className="bg-brand-surface p-3 rounded-xl border border-slate-700/50 text-center">
+                  <div className="text-[10px] font-bold text-brand-muted uppercase">Reps (7d)</div>
+                  <div className="text-lg font-black font-mono text-brand-cyan mt-0.5">{stats.reps7d}</div>
+                </div>
+                <div className="bg-brand-surface p-3 rounded-xl border border-slate-700/50 text-center">
+                  <div className="text-[10px] font-bold text-brand-muted uppercase">Sessions</div>
+                  <div className="text-lg font-black font-mono text-brand-text mt-0.5">{stats.sessions}</div>
+                </div>
+                <div className="bg-brand-surface p-3 rounded-xl border border-slate-700/50 text-center">
+                  <div className="text-[10px] font-bold text-brand-muted uppercase">Peak Load</div>
+                  <div className="text-lg font-black font-mono text-brand-amber mt-0.5">{stats.heaviest}</div>
+                </div>
+              </div>
+
+              {/* Filter & View Toggle Bar */}
+              <div className="bg-brand-surface p-3 rounded-xl border border-slate-700/50 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={historyView === 'date'}
+                    onClick={() => setHistoryView('date')}
+                    className={`flex-1 py-1.5 rounded-lg text-xs font-black ${
+                      historyView === 'date' ? 'bg-brand-cyan text-brand-base' : 'bg-brand-base text-brand-muted border border-slate-800'
+                    }`}
+                  >
+                    By Date
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={historyView === 'exercise'}
+                    onClick={() => setHistoryView('exercise')}
+                    className={`flex-1 py-1.5 rounded-lg text-xs font-black ${
+                      historyView === 'exercise' ? 'bg-brand-cyan text-brand-base' : 'bg-brand-base text-brand-muted border border-slate-800'
+                    }`}
+                  >
+                    By Exercise (Trends)
+                  </button>
+                </div>
+
+                <div className="flex gap-2">
+                  <select
+                    aria-label="Filter history by muscle group"
+                    value={historyMuscle}
+                    onChange={(e) => setHistoryMuscle(e.target.value)}
+                    className={`bg-brand-base border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-brand-text ${FOCUS_RING}`}
+                  >
+                    {MUSCLE_GROUPS.map((g) => (
+                      <option key={g} value={g}>{g === 'ALL' ? 'All Muscles' : g}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="search"
+                    aria-label="Search history"
+                    value={historySearch}
+                    onChange={(e) => setHistorySearch(e.target.value)}
+                    placeholder="Filter exercise or band..."
+                    className={`flex-1 bg-brand-base border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-brand-text ${FOCUS_RING}`}
+                  />
+                </div>
+              </div>
+
+              {/* History Entries */}
+              {filteredHistory.length === 0 ? (
+                <div className="text-center py-12 bg-brand-surface rounded-xl border border-slate-700/50">
+                  <p className="text-brand-muted text-sm font-semibold">No matching workouts logged yet.</p>
+                </div>
+              ) : historyView === 'date' ? (
+                groupedByDate.map(({ label, items }) => (
+                  <section key={label} className="space-y-2">
+                    <h3 className="text-[11px] font-black uppercase tracking-wider text-brand-muted px-1">{label}</h3>
+                    {items.map((log) => {
+                      const badge = getOverloadBadge(log);
+                      return (
+                        <article key={log.id} className="bg-brand-surface p-3.5 rounded-xl border border-slate-700/50 space-y-2">
+                          <div className="flex justify-between items-start gap-2">
+                            <div>
+                              <h4 className="font-bold text-sm text-brand-text">{log.exercise}</h4>
+                              <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                <OutcomeBadge outcome={log.rpeOutcome} />
+                                {badge && (
+                                  <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${badge.cls}`}>
+                                    {badge.text}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-brand-base text-brand-cyan border border-slate-800">
+                                {log.workingLoad || log.setting}
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`Delete ${log.exercise}`}
+                                onClick={() => {
+                                  setLastDeletedEntry(log);
+                                  setHistory((prev) => prev.filter((item) => item.id !== log.id));
+                                }}
+                                className="p-1 text-slate-500 hover:text-rose-400"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-slate-800">
+                            <span className="text-brand-muted">Act: <strong className="text-brand-text">{log.activationReps}</strong></span>
+                            <span className="text-brand-muted">Mini: <strong className="text-brand-cyan font-mono">[{log.miniSets.join(', ')}]</strong></span>
+                            <span className="text-brand-muted">Total: <strong className="text-brand-text font-mono">{log.totalReps}</strong></span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/70">
+                            <span className="text-[11px] text-brand-muted truncate">
+                              Next: <strong className="text-brand-text">{log.targetNote || `L${log.recommendedLevel || log.tgLevel}`}</strong>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleRepeatFromHistory(log)}
+                              className={`shrink-0 px-2.5 py-1 rounded-lg bg-brand-base hover:bg-slate-800 text-brand-cyan border border-brand-cyan/40 text-[11px] font-black uppercase ${FOCUS_RING}`}
+                            >
+                              Repeat ➔
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </section>
+                ))
+              ) : (
+                groupedByExercise.map(({ exercise, items }) => (
+                  <section key={exercise} className="bg-brand-surface p-4 rounded-xl border border-slate-700/50 space-y-3">
+                    <div className="flex justify-between items-center gap-2">
+                      <div>
+                        <h3 className="font-black text-sm text-brand-text">{exercise}</h3>
+                        <span className="text-[11px] text-brand-muted">{items.length} sessions logged</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRepeatFromHistory(items[0])}
+                        className={`px-2.5 py-1 rounded-lg bg-brand-cyan text-brand-base text-[11px] font-black uppercase ${FOCUS_RING}`}
+                      >
+                        Load Today ➔
+                      </button>
+                    </div>
+                    <SparklineTrend entries={items} />
+                    {items[0] && (
+                      <div className="flex items-center justify-between text-xs pt-1">
+                        <OutcomeBadge outcome={items[0].rpeOutcome} />
+                        <span className="text-brand-muted">
+                          Next: <strong className="text-brand-text">{items[0].targetNote || items[0].setting}</strong>
+                        </span>
+                      </div>
+                    )}
+                  </section>
+                ))
+              )}
+
+              {/* Bottom Utility Row */}
+              {(history.length > 0 || lastDeletedEntry) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-brand-surface p-3 rounded-xl border border-slate-700/50">
+                  <div className="flex items-center gap-2">
+                    {history.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleExportJson}
+                        className={`px-2.5 py-1.5 bg-brand-base hover:bg-slate-800 text-brand-cyan text-xs font-bold rounded border border-slate-700 ${FOCUS_RING}`}
+                      >
+                        Export JSON
+                      </button>
+                    )}
+                    {lastDeletedEntry && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setHistory((prev) => [lastDeletedEntry, ...prev].sort((a, b) => b.id - a.id));
+                          setLastDeletedEntry(null);
+                        }}
+                        className={`px-2.5 py-1.5 bg-amber-950/60 text-brand-amber text-xs font-bold rounded border border-amber-700/60 ${FOCUS_RING}`}
+                      >
+                        Undo Delete
+                      </button>
+                    )}
+                  </div>
+                  {history.length > 0 && !confirmClear && (
+                    <button type="button" onClick={() => setConfirmClear(true)} className="text-rose-400 text-xs font-bold">
+                      Clear All
+                    </button>
+                  )}
+                  {confirmClear && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-rose-300 font-bold">Erase all logs?</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setHistory([]);
+                          setLastDeletedEntry(null);
+                          setConfirmClear(false);
+                        }}
+                        className="px-2.5 py-1 bg-rose-600 text-white text-xs font-black rounded"
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClear(false)}
+                        className="px-2 py-1 bg-brand-base text-brand-muted text-xs font-bold rounded border border-slate-700"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </main>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
