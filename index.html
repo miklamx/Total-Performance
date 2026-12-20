@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KineticForge | Universal Gliding Board + Serious Steel Engine</title>
+  <title>GlideTrack | Load, adapt, and track any gliding board workout with YouTube links</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -835,7 +835,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `kineticforge-history-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `glidetrack-history-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
       };
@@ -909,11 +909,31 @@
 
       return (
         <div className="max-w-2xl mx-auto p-4 pb-20 bg-white text-[#555555]">
-          {/* App Header */}
-          <header className="mb-3 flex justify-between items-center gap-2">
-            <div>
-              <h1 className="text-xl font-black tracking-tight text-[#555555] leading-none">KINETICFORGE</h1>
-              <p className="text-xs text-[#767676] mt-0.5">{activeMachine.shortName} + Serious Steel Engine</p>
+          {/* App Header with Inline SVG Logo */}
+          <header className="mb-3 flex justify-between items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <svg
+                width="40"
+                height="40"
+                viewBox="0 0 40 40"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-label="GlideTrack logo"
+                className="shrink-0"
+              >
+                <circle cx="20" cy="20" r="18" stroke="#555555" strokeWidth="2.5" fill="#FFFFFF" />
+                <line x1="8" y1="26.5" x2="32" y2="14.5" stroke="#555555" strokeWidth="2.5" strokeLinecap="round" />
+                <circle cx="20.5" cy="16.2" r="3.6" fill="#555555" />
+              </svg>
+              <div className="min-w-0">
+                <h1 className="text-xl tracking-tight text-[#555555] leading-none flex items-baseline">
+                  <span className="font-normal">GLIDE</span>
+                  <span className="font-black">TRACK</span>
+                </h1>
+                <p className="text-[11px] text-[#767676] mt-0.5 leading-snug">
+                  Load, adapt, and track any gliding board workout with YouTube links
+                </p>
+              </div>
             </div>
             <button
               type="button"
@@ -922,7 +942,7 @@
                 unlockAudio();
                 setIsMuted((prev) => !prev);
               }}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold border ${FOCUS_RING} ${
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border shrink-0 ${FOCUS_RING} ${
                 isMuted
                   ? 'bg-rose-50 text-rose-700 border-rose-300'
                   : 'bg-white text-[#555555] border-[#555555]'
