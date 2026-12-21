@@ -578,7 +578,7 @@
       }, [exercises]);
 
       const [showAddForm, setShowAddForm] = useState(exercises.length === 0);
-      const [addMode, setAddMode] = useState('bulk'); // 'bulk' | 'single'
+      const [addMode, setAddMode] = useState('bulk');
       const [newName, setNewName] = useState('');
       const [newCategory, setNewCategory] = useState('LEGS');
       const [newEquipment, setNewEquipment] = useState('Pulleys + Glideboard');
@@ -1473,44 +1473,135 @@
           {/* TAB 2: LOAD */}
           {activeTab === 'load' && (
             <main className="space-y-4">
-              {lastLogForActive && (
-                <section
-                  className={`p-3.5 rounded-2xl border space-y-2 ${
-                    lastLogForActive.rpeOutcome === 'easy'
-                      ? 'bg-emerald-50 border-emerald-300'
-                      : lastLogForActive.rpeOutcome === 'missed'
-                      ? 'bg-rose-50 border-rose-300'
-                      : 'bg-brand-subtle border-brand-border'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <OutcomeBadge outcome={lastLogForActive.rpeOutcome} />
-                      <span className="text-xs font-bold text-[#555555]">Last Session Coach</span>
+              {lastLogForActive && (() => {
+                const recLevel = lastLogForActive.recommendedLevel || lastLogForActive.tgLevel;
+                const recBandId = lastLogForActive.recommendedBandId || lastLogForActive.bandId || 'none';
+                const recBandObj = BAND_OPTIONS.find((b) => b.id === recBandId) || BAND_OPTIONS[0];
+                const needsApply = tgLevel !== recLevel || selectedBand !== recBandId;
+
+                const isEasy = lastLogForActive.rpeOutcome === 'easy';
+                const isMissed = lastLogForActive.rpeOutcome === 'missed';
+
+                const coachMessage = isEasy
+                  ? `You owned your last session on this movement with ${lastLogForActive.totalReps} total reps at Level ${lastLogForActive.tgLevel || '?'}, so you have definitely earned a step up. Let's push the pace today and keep that clean form locked in.`
+                  : isMissed
+                  ? `Tough rounds are just data, and showing up is half the win. Let's dial the load back slightly today so you can hit crisp, controlled reps and rebuild your momentum.`
+                  : `You nailed the sweet spot last time with ${lastLogForActive.totalReps} solid reps at Level ${lastLogForActive.tgLevel || '?'}. Stay consistent today, keep your tempo tight, and see if you can grab one more clean rep.`;
+
+                const theme = isEasy
+                  ? {
+                      card: 'bg-emerald-50/70 border-emerald-400',
+                      badge: 'bg-emerald-700 text-white',
+                      accentBar: 'bg-emerald-600',
+                      recBox: 'bg-white border-emerald-300',
+                      recText: 'text-emerald-800',
+                      btn: 'bg-emerald-700 hover:bg-emerald-800 text-white',
+                    }
+                  : isMissed
+                  ? {
+                      card: 'bg-rose-50/70 border-rose-400',
+                      badge: 'bg-rose-700 text-white',
+                      accentBar: 'bg-rose-600',
+                      recBox: 'bg-white border-rose-300',
+                      recText: 'text-rose-800',
+                      btn: 'bg-rose-700 hover:bg-rose-800 text-white',
+                    }
+                  : {
+                      card: 'bg-brand-subtle border-[#555555]',
+                      badge: 'bg-[#555555] text-white',
+                      accentBar: 'bg-[#555555]',
+                      recBox: 'bg-white border-brand-border',
+                      recText: 'text-[#555555]',
+                      btn: 'bg-[#555555] hover:bg-[#444444] text-white',
+                    };
+
+                return (
+                  <section className={`relative overflow-hidden p-4 rounded-2xl border-2 space-y-3 shadow-sm ${theme.card}`}>
+                    {/* Sporty slanted accent stripe in top-right corner */}
+                    <div
+                      aria-hidden="true"
+                      className={`absolute -top-3 -right-6 w-24 h-6 rotate-12 opacity-15 ${theme.accentBar}`}
+                    />
+
+                    {/* Coach Header Row */}
+                    <div className="flex items-start gap-3">
+                      <div className="shrink-0 w-12 h-12 rounded-full border-2 border-[#555555] bg-white flex items-center justify-center shadow-sm">
+                        <svg
+                          width="28"
+                          height="28"
+                          viewBox="0 0 28 28"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                          aria-label="Coach"
+                        >
+                          <path
+                            d="M6.5 11.5C6.5 7.9 9.6 5.5 13.5 5.5C17.1 5.5 20 7.7 20.4 11H24C24.55 11 25 11.45 25 12C25 12.55 24.55 13 24 13H6.5V11.5Z"
+                            fill="#555555"
+                          />
+                          <circle cx="13.5" cy="15.5" r="4" stroke="#555555" strokeWidth="1.8" fill="#FFFFFF" />
+                          <path
+                            d="M6.5 24C6.5 21.2 9.6 19.5 13.5 19.5C17.4 19.5 20.5 21.2 20.5 24"
+                            stroke="#555555"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                          />
+                          <path d="M11.8 19.7L13.5 22.8L15.2 19.7" stroke="#555555" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                          <circle cx="13.5" cy="23.5" r="1.2" fill="#555555" />
+                        </svg>
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-black uppercase tracking-wider text-[#555555]">
+                            Coach&apos;s Call
+                          </span>
+                          <OutcomeBadge outcome={lastLogForActive.rpeOutcome} />
+                        </div>
+                        <p className="text-xs text-[#555555] leading-relaxed mt-1.5">
+                          {coachMessage}
+                        </p>
+                      </div>
                     </div>
-                    <span className="text-[11px] font-mono text-[#767676]">
-                      Was L{lastLogForActive.tgLevel || '?'} • {lastLogForActive.totalReps} reps
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#555555] leading-snug">
-                    Recommended today:{' '}
-                    <strong>{lastLogForActive.targetNote || `L${lastLogForActive.recommendedLevel}`}</strong>
-                  </p>
-                  {lastLogForActive.recommendedLevel &&
-                    (tgLevel !== lastLogForActive.recommendedLevel || selectedBand !== (lastLogForActive.recommendedBandId || 'none')) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTgLevel(Math.min(activeMachine.levels.length, lastLogForActive.recommendedLevel));
-                          setSelectedBand(lastLogForActive.recommendedBandId || 'none');
-                        }}
-                        className={`px-4 py-1.5 rounded-full bg-[#555555] text-white text-xs font-black uppercase ${FOCUS_RING}`}
-                      >
-                        Apply Recommended Load
-                      </button>
-                    )}
-                </section>
-              )}
+
+                    {/* Contemporary Sporty "Recommended Today" Callout */}
+                    <div className={`rounded-xl border-2 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${theme.recBox}`}>
+                      <div className="flex items-center gap-2.5">
+                        <div className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black italic uppercase tracking-widest flex items-center gap-1 ${theme.badge}`}>
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" />
+                          </svg>
+                          Today
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-[#767676]">
+                            Recommended Target
+                          </div>
+                          <div className={`text-sm font-black font-mono tracking-tight ${theme.recText}`}>
+                            Level {recLevel} + {recBandObj.shortLabel}
+                          </div>
+                        </div>
+                      </div>
+
+                      {needsApply ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTgLevel(Math.min(activeMachine.levels.length, recLevel));
+                            setSelectedBand(recBandId);
+                          }}
+                          className={`shrink-0 px-4 py-2 rounded-full text-xs font-black uppercase tracking-wider shadow-sm transition-colors ${FOCUS_RING} ${theme.btn}`}
+                        >
+                          Apply Target ➔
+                        </button>
+                      ) : (
+                        <span className="shrink-0 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-brand-subtle border border-brand-border text-[11px] font-black uppercase text-[#555555]">
+                          ✓ Dialed In
+                        </span>
+                      )}
+                    </div>
+                  </section>
+                );
+              })()}
 
               <section className="bg-white p-4 rounded-2xl border border-brand-border space-y-4">
                 <div>
