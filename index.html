@@ -228,6 +228,16 @@
       return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
     }
 
+    function buildClipEmbedUrl(videoId, startSec, endSec) {
+      if (!videoId) return '';
+      const params = new URLSearchParams({ rel: '0', modestbranding: '1' });
+      const start = Math.max(0, Math.floor(Number(startSec) || 0));
+      const end = Math.max(0, Math.floor(Number(endSec) || 0));
+      if (start > 0) params.set('start', String(start));
+      if (end > start) params.set('end', String(end));
+      return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
+    }
+
     function calculateEffectiveLoad(bodyWeightLbs, machineLevels, tgLevel, bandId, usePulleys) {
       const safeBw = Number.isFinite(bodyWeightLbs) && bodyWeightLbs > 0 ? bodyWeightLbs : 0;
       const levelObj = machineLevels.find((l) => l.level === tgLevel) || machineLevels[0];
@@ -480,6 +490,7 @@
       const [newEquipment, setNewEquipment] = useState('Pulleys + Glideboard');
       const [newVideoUrl, setNewVideoUrl] = useState('');
       const [newStartSec, setNewStartSec] = useState(0);
+      const [newEndSec, setNewEndSec] = useState(0);
       const [newNotes, setNewNotes] = useState('');
       const ytPlayerRef = useRef(null);
 
@@ -550,7 +561,7 @@
           }
           ytPlayerRef.current = new window.YT.Player('custom-yt-player', {
             videoId: previewParsed.videoId,
-            playerVars: { rel: 0, modestbranding: 1 },
+            playerVars: { rel: 0, modestbranding: '1' },
           });
         };
 
@@ -573,10 +584,21 @@
         };
       }, [showAddForm, previewParsed.videoId]);
 
-      const handleGrabTimestamp = () => {
+      const handleGrabStartTimestamp = () => {
         try {
           if (ytPlayerRef.current && typeof ytPlayerRef.current.getCurrentTime === 'function') {
-            setNewStartSec(Math.floor(ytPlayerRef.current.getCurrentTime()));
+            const sec = Math.floor(ytPlayerRef.current.getCurrentTime());
+            setNewStartSec(sec);
+            if (newEndSec > 0 && newEndSec <= sec) setNewEndSec(0);
+          }
+        } catch {}
+      };
+
+      const handleGrabEndTimestamp = () => {
+        try {
+          if (ytPlayerRef.current && typeof ytPlayerRef.current.getCurrentTime === 'function') {
+            const sec = Math.floor(ytPlayerRef.current.getCurrentTime());
+            setNewEndSec(sec);
           }
         } catch {}
       };
@@ -585,10 +607,17 @@
         e.preventDefault();
         if (!newName.trim()) return;
         const start = Math.max(0, Math.floor(Number(newStartSec) || 0));
+        const rawEnd = Math.max(0, Math.floor(Number(newEndSec) || 0));
+        const end = rawEnd > start ? rawEnd : null;
+
         let finalUrl = newVideoUrl.trim();
         if (previewParsed.videoId && start > 0) {
           finalUrl = `https://youtu.be/${previewParsed.videoId}?t=${start}`;
         }
+
+        const timestampLabel = end
+          ? `${formatSecToLabel(start)} – ${formatSecToLabel(end)}`
+          : formatSecToLabel(start);
 
         const created = {
           id: `custom-${Date.now()}`,
@@ -600,7 +629,9 @@
           targetReps: '12–15 + 5x3–5',
           equipment: newEquipment.trim() || activeMachine.shortName,
           aliases: [],
-          timestampLabel: formatSecToLabel(start),
+          startSec: start,
+          endSec: end,
+          timestampLabel,
           videoUrl: finalUrl,
           description: newNotes.trim() || 'Custom gliding board exercise.',
         };
@@ -608,10 +639,10 @@
         setExercises((prev) => [created, ...prev]);
         setSelectedExerciseId(created.id);
         setNewName('');
-        setNewVideoUrl('');
-        setNewStartSec(0);
+        // Keep the YouTube URL & category loaded so you can slice multiple clips from the same video
+        setNewStartSec(end || 0);
+        setNewEndSec(0);
         setNewNotes('');
-        setShowAddForm(false);
       };
 
       const handleDeleteExercise = (id, e) => {
@@ -688,6 +719,8 @@
             targetReps: '12–15 + 5x3–5',
             equipment: activeMachine.shortName,
             videoUrl: '',
+            startSec: 0,
+            endSec: null,
             timestampLabel: '00:00',
             description: 'Add your first custom YouTube exercise inside Tab 1 (Pick) to get started.',
           }
@@ -896,7 +929,12 @@
         return null;
       };
 
-      const { watchUrl } = parseYouTubeUrl(activeExercise.videoUrl);
+      const { videoId: activeVideoId, watchUrl } = parseYouTubeUrl(activeExercise.videoUrl);
+      const activeClipEmbedUrl = buildClipEmbedUrl(
+        activeVideoId,
+        activeExercise.startSec,
+        activeExercise.endSec
+      );
       const currentBreath = restTimer <= 0 ? 5 : Math.min(5, Math.floor((15 - restTimer) / 3) + 1);
       const liveRecPreview = buildRecommendation(
         rpeOutcome,
@@ -1024,7 +1062,7 @@
                       <input
                         type="text"
                         required
-                        placeholder="Exercise name (e.g., Seated Row)"
+                        placeholder="Exercise name (e.g., Single-Leg Squat)"
                         value={newName}
                         onChange={(e) => setNewName(e.target.value)}
                         className={`bg-white border border-brand-border rounded-xl px-3 py-2 text-xs text-[#555555] ${FOCUS_RING}`}
@@ -1040,39 +1078,80 @@
                       </select>
                     </div>
 
-                    <input
-                      type="url"
-                      placeholder="Paste YouTube URL (youtu.be or youtube.com)"
-                      value={newVideoUrl}
-                      onChange={(e) => setNewVideoUrl(e.target.value)}
-                      className={`w-full bg-white border border-brand-border rounded-xl px-3 py-2 text-xs text-[#555555] ${FOCUS_RING}`}
-                    />
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        placeholder="Paste YouTube URL (youtu.be or youtube.com)"
+                        value={newVideoUrl}
+                        onChange={(e) => setNewVideoUrl(e.target.value)}
+                        className={`flex-1 bg-white border border-brand-border rounded-xl px-3 py-2 text-xs text-[#555555] ${FOCUS_RING}`}
+                      />
+                      {newVideoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewVideoUrl('');
+                            setNewStartSec(0);
+                            setNewEndSec(0);
+                          }}
+                          className="px-3 py-2 rounded-xl border border-brand-border text-xs font-bold text-[#767676] hover:text-[#555555]"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
 
                     {previewParsed.videoId && (
-                      <div className="space-y-2 bg-brand-subtle p-2.5 rounded-xl border border-brand-border">
+                      <div className="space-y-2.5 bg-brand-subtle p-2.5 rounded-xl border border-brand-border">
                         <div className="aspect-video w-full rounded-lg overflow-hidden bg-black">
                           <div id="custom-yt-player" className="w-full h-full"></div>
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={handleGrabTimestamp}
-                            className={`px-3.5 py-1.5 bg-[#555555] text-white font-black text-xs rounded-full uppercase ${FOCUS_RING}`}
-                          >
-                            Grab Current Timestamp
-                          </button>
-                          <div className="flex items-center gap-1.5 text-xs font-mono text-[#555555]">
-                            <span>Start:</span>
-                            <input
-                              type="number"
-                              min="0"
-                              value={newStartSec}
-                              onChange={(e) => setNewStartSec(Math.max(0, Number(e.target.value) || 0))}
-                              className="w-16 bg-white border border-brand-border rounded-lg px-1.5 py-1 text-center text-xs text-[#555555]"
-                            />
-                            <span className="text-[#767676]">({formatSecToLabel(newStartSec)})</span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-brand-border">
+                            <button
+                              type="button"
+                              onClick={handleGrabStartTimestamp}
+                              className={`px-3 py-1 bg-[#555555] text-white font-black text-[10px] rounded-full uppercase ${FOCUS_RING}`}
+                            >
+                              Grab Start
+                            </button>
+                            <div className="flex items-center gap-1 text-xs font-mono text-[#555555]">
+                              <input
+                                type="number"
+                                min="0"
+                                value={newStartSec}
+                                onChange={(e) => setNewStartSec(Math.max(0, Number(e.target.value) || 0))}
+                                className="w-14 bg-brand-subtle border border-brand-border rounded px-1 py-0.5 text-center text-xs text-[#555555]"
+                              />
+                              <span className="text-[10px] text-[#767676]">{formatSecToLabel(newStartSec)}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-brand-border">
+                            <button
+                              type="button"
+                              onClick={handleGrabEndTimestamp}
+                              className={`px-3 py-1 bg-white text-[#555555] border border-[#555555] font-black text-[10px] rounded-full uppercase ${FOCUS_RING}`}
+                            >
+                              Grab End
+                            </button>
+                            <div className="flex items-center gap-1 text-xs font-mono text-[#555555]">
+                              <input
+                                type="number"
+                                min="0"
+                                value={newEndSec}
+                                onChange={(e) => setNewEndSec(Math.max(0, Number(e.target.value) || 0))}
+                                className="w-14 bg-brand-subtle border border-brand-border rounded px-1 py-0.5 text-center text-xs text-[#555555]"
+                              />
+                              <span className="text-[10px] text-[#767676]">
+                                {newEndSec > newStartSec ? formatSecToLabel(newEndSec) : 'Optional'}
+                              </span>
+                            </div>
                           </div>
                         </div>
+                        <p className="text-[10px] text-[#767676] px-1">
+                          Tip: After saving, this same video stays loaded and Start jumps to your previous End so you can quickly add multiple exercises from one video.
+                        </p>
                       </div>
                     )}
 
@@ -1088,7 +1167,7 @@
                       type="submit"
                       className={`w-full py-3 bg-[#555555] hover:bg-[#444444] text-white font-black text-xs rounded-full uppercase tracking-wider ${FOCUS_RING}`}
                     >
-                      Save Exercise to Library
+                      Save Exercise Clip to Library
                     </button>
                   </form>
                 )}
@@ -1138,7 +1217,7 @@
                 {filteredExercises.length === 0 ? (
                   <div className="text-center py-8 bg-brand-subtle rounded-xl border border-brand-border space-y-1">
                     <p className="text-xs font-bold text-[#555555]">No exercises saved yet.</p>
-                    <p className="text-[11px] text-[#767676]">Use the form above to add your own YouTube exercise links.</p>
+                    <p className="text-[11px] text-[#767676]">Use the form above to add your own YouTube exercise clips.</p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
@@ -1415,7 +1494,7 @@
             </main>
           )}
 
-          {/* TAB 3: ACTIVATE (CIRCULAR DESIGN) */}
+          {/* TAB 3: ACTIVATE (CIRCULAR DESIGN + EMBEDDED CLIP) */}
           {activeTab === 'activate' && (
             <main className="space-y-4">
               <section className="bg-white p-4 rounded-2xl border border-brand-border space-y-3">
@@ -1424,11 +1503,25 @@
                     {activeExercise.category} • {activeExercise.difficulty}
                   </span>
                   <span className="text-[11px] font-mono text-[#767676] font-bold">
-                    {activeExercise.targetReps}
+                    {activeExercise.timestampLabel}
                   </span>
                 </div>
                 <h2 className="text-base font-black text-[#555555]">{activeExercise.name}</h2>
                 <p className="text-xs text-[#767676] leading-relaxed">{activeExercise.description}</p>
+
+                {activeClipEmbedUrl && (
+                  <div className="aspect-video w-full rounded-xl overflow-hidden bg-black border border-brand-border">
+                    <iframe
+                      key={activeClipEmbedUrl}
+                      src={activeClipEmbedUrl}
+                      title={activeExercise.name}
+                      className="w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    ></iframe>
+                  </div>
+                )}
+
                 {watchUrl && (
                   <a
                     href={watchUrl}
@@ -1436,7 +1529,7 @@
                     rel="noopener noreferrer"
                     className={`inline-flex items-center gap-1.5 text-xs font-bold text-[#555555] hover:underline bg-brand-subtle px-4 py-1.5 rounded-full border border-brand-border ${FOCUS_RING}`}
                   >
-                    <span>Watch Video Form Guide ({activeExercise.timestampLabel}) ➔</span>
+                    <span>Open on YouTube ({activeExercise.timestampLabel}) ➔</span>
                   </a>
                 )}
               </section>
