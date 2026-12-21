@@ -228,6 +228,99 @@
       return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
     }
 
+    function parseTimestampToSec(ts) {
+      const parts = String(ts).trim().split(':').map(Number);
+      if (parts.some((n) => Number.isNaN(n))) return 0;
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return parts[0] || 0;
+    }
+
+    function detectMuscleGroup(text, fallback = 'LEGS') {
+      const t = String(text || '').toLowerCase();
+      if (/hip|glute stretch|pigeon|frog|90\/90|adductor stretch/.test(t)) return 'HIP MOBILITY';
+      if (/spine|thoracic|cat cow|child'?s pose|back stretch|lumbar|mobility|decompression/.test(t)) return 'BACK MOBILITY';
+      if (/cooldown|cool down|release|full body|total body|stretch/.test(t)) return 'TOTAL BODY RELEASE';
+      if (/squat|lunge|leg|calf|calves|hamstring|quad|glute|bridge|step up|split|pistol|kickback/.test(t)) return 'LEGS';
+      if (/chest|bench|push ?up|fly|press(?!.*leg)(?!.*shoulder)(?!.*overhead)|pec/.test(t)) return 'CHEST';
+      if (/row|pull ?up|pulldown|lat|back(?!.*mobility)|rear delt|face pull|deadlift|iron cross/.test(t)) return 'BACK';
+      if (/shoulder|delt|overhead|lateral raise|front raise|upright|shrug|pike/.test(t)) return 'SHOULDERS';
+      if (/curl|bicep|tricep|extension|dip|kickback|forearm|hammer|arm/.test(t)) return 'ARMS';
+      if (/ab|core|plank|crunch|twist|sit ?up|leg raise|roll ?out|knee tuck|oblique/.test(t)) return 'CORE';
+      return fallback;
+    }
+
+    function parseBulkTimestamps(rawText, videoUrl, fallbackCategory, existingNames = []) {
+      if (!rawText || !rawText.trim()) return [];
+      const { videoId } = parseYouTubeUrl(videoUrl);
+      const lines = rawText.split(/\r?\n/);
+      const found = [];
+
+      lines.forEach((line) => {
+        const match = line.match(/(\[?\(?\b(?:\d{1,2}:)?\d{1,2}:\d{2}\b\)?\]?)/);
+        if (!match) return;
+        const cleanTs = match[1].replace(/[\[\]()]/g, '');
+        const startSec = parseTimestampToSec(cleanTs);
+        let label = line
+          .replace(match[1], '')
+          .replace(/^[\s\-–—:|•.*]+/, '')
+          .replace(/[\s\-–—:|•.*]+$/, '')
+          .trim();
+
+        if (!label) {
+          label = `Exercise ${formatSecToLabel(startSec)}`;
+        }
+        found.push({ startSec, label });
+      });
+
+      if (found.length === 0) return [];
+      found.sort((a, b) => a.startSec - b.startSec);
+
+      const usedNames = new Set(existingNames.map((n) => n.toLowerCase()));
+      const baseStamp = Date.now();
+
+      return found.map((item, idx) => {
+        const next = found[idx + 1];
+        const endSec = next && next.startSec > item.startSec ? next.startSec : null;
+
+        let uniqueName = item.label;
+        if (usedNames.has(uniqueName.toLowerCase())) {
+          uniqueName = `${item.label} (${formatSecToLabel(item.startSec)})`;
+        }
+        let counter = 2;
+        while (usedNames.has(uniqueName.toLowerCase())) {
+          uniqueName = `${item.label} (${formatSecToLabel(item.startSec)} #${counter++})`;
+        }
+        usedNames.add(uniqueName.toLowerCase());
+
+        const category = detectMuscleGroup(uniqueName, fallbackCategory);
+        const timestampLabel = endSec
+          ? `${formatSecToLabel(item.startSec)} – ${formatSecToLabel(endSec)}`
+          : formatSecToLabel(item.startSec);
+
+        const finalUrl = videoId
+          ? `https://youtu.be/${videoId}?t=${item.startSec}`
+          : (videoUrl || '').trim();
+
+        return {
+          id: `auto-${baseStamp}-${idx}`,
+          isCustom: true,
+          name: uniqueName,
+          category,
+          difficulty: 'Custom',
+          defaultLevel: 'Level 5',
+          targetReps: '12–15 + 5x3–5',
+          equipment: 'Gliding Board',
+          aliases: [],
+          startSec: item.startSec,
+          endSec,
+          timestampLabel,
+          videoUrl: finalUrl,
+          description: `Auto-imported clip (${timestampLabel}).`,
+        };
+      });
+    }
+
     function buildClipEmbedUrl(videoId, startSec, endSec) {
       if (!videoId) return '';
       const params = new URLSearchParams({ rel: '0', modestbranding: '1' });
@@ -485,13 +578,16 @@
       }, [exercises]);
 
       const [showAddForm, setShowAddForm] = useState(exercises.length === 0);
+      const [addMode, setAddMode] = useState('bulk'); // 'bulk' | 'single'
       const [newName, setNewName] = useState('');
-      const [newCategory, setNewCategory] = useState('CHEST');
+      const [newCategory, setNewCategory] = useState('LEGS');
       const [newEquipment, setNewEquipment] = useState('Pulleys + Glideboard');
       const [newVideoUrl, setNewVideoUrl] = useState('');
       const [newStartSec, setNewStartSec] = useState(0);
       const [newEndSec, setNewEndSec] = useState(0);
       const [newNotes, setNewNotes] = useState('');
+      const [bulkText, setBulkText] = useState('');
+      const [bulkNotice, setBulkNotice] = useState('');
       const ytPlayerRef = useRef(null);
 
       const [searchQuery, setSearchQuery] = useState('');
@@ -551,7 +647,7 @@
       const previewParsed = useMemo(() => parseYouTubeUrl(newVideoUrl), [newVideoUrl]);
 
       useEffect(() => {
-        if (!showAddForm || !previewParsed.videoId) return;
+        if (!showAddForm || addMode !== 'single' || !previewParsed.videoId) return;
         let cancelled = false;
 
         const initPlayer = () => {
@@ -582,7 +678,7 @@
             ytPlayerRef.current = null;
           }
         };
-      }, [showAddForm, previewParsed.videoId]);
+      }, [showAddForm, addMode, previewParsed.videoId]);
 
       const handleGrabStartTimestamp = () => {
         try {
@@ -603,6 +699,25 @@
         } catch {}
       };
 
+      const handleAutoImportTimestamps = (e) => {
+        e.preventDefault();
+        setBulkNotice('');
+        const imported = parseBulkTimestamps(
+          bulkText,
+          newVideoUrl,
+          newCategory,
+          exercises.map((ex) => ex.name)
+        );
+        if (imported.length === 0) {
+          setBulkNotice('No timestamps found. Include times like 00:45 or 2:10 in your pasted text.');
+          return;
+        }
+        setExercises((prev) => [...imported, ...prev]);
+        setSelectedExerciseId(imported[0].id);
+        setBulkText('');
+        setBulkNotice(`Added ${imported.length} unique exercise${imported.length === 1 ? '' : 's'} with start/end timestamps.`);
+      };
+
       const handleSaveCustomExercise = (e) => {
         e.preventDefault();
         if (!newName.trim()) return;
@@ -615,6 +730,12 @@
           finalUrl = `https://youtu.be/${previewParsed.videoId}?t=${start}`;
         }
 
+        const existingNames = new Set(exercises.map((ex) => ex.name.toLowerCase()));
+        let uniqueName = newName.trim();
+        if (existingNames.has(uniqueName.toLowerCase())) {
+          uniqueName = `${uniqueName} (${formatSecToLabel(start)})`;
+        }
+
         const timestampLabel = end
           ? `${formatSecToLabel(start)} – ${formatSecToLabel(end)}`
           : formatSecToLabel(start);
@@ -622,7 +743,7 @@
         const created = {
           id: `custom-${Date.now()}`,
           isCustom: true,
-          name: newName.trim(),
+          name: uniqueName,
           category: newCategory,
           difficulty: 'Custom',
           defaultLevel: 'Level 5',
@@ -639,7 +760,6 @@
         setExercises((prev) => [created, ...prev]);
         setSelectedExerciseId(created.id);
         setNewName('');
-        // Keep the YouTube URL & category loaded so you can slice multiple clips from the same video
         setNewStartSec(end || 0);
         setNewEndSec(0);
         setNewNotes('');
@@ -714,7 +834,7 @@
           filteredExercises[0] || {
             id: 'none',
             name: 'No Exercise Selected',
-            category: 'CHEST',
+            category: 'LEGS',
             difficulty: '-',
             targetReps: '12–15 + 5x3–5',
             equipment: activeMachine.shortName,
@@ -1057,25 +1177,26 @@
                 </div>
 
                 {showAddForm && (
-                  <form onSubmit={handleSaveCustomExercise} className="space-y-3 pt-3 border-t border-brand-border">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <input
-                        type="text"
-                        required
-                        placeholder="Exercise name (e.g., Single-Leg Squat)"
-                        value={newName}
-                        onChange={(e) => setNewName(e.target.value)}
-                        className={`bg-white border border-brand-border rounded-xl px-3 py-2 text-xs text-[#555555] ${FOCUS_RING}`}
-                      />
-                      <select
-                        value={newCategory}
-                        onChange={(e) => setNewCategory(e.target.value)}
-                        className={`bg-white border border-brand-border rounded-xl px-3 py-2 text-xs font-bold text-[#555555] ${FOCUS_RING}`}
+                  <div className="space-y-3 pt-3 border-t border-brand-border">
+                    <div className="flex gap-1.5 bg-brand-subtle p-1 rounded-full border border-brand-border">
+                      <button
+                        type="button"
+                        onClick={() => setAddMode('bulk')}
+                        className={`flex-1 py-1.5 rounded-full text-xs font-black ${
+                          addMode === 'bulk' ? 'bg-[#555555] text-white' : 'text-[#555555]'
+                        }`}
                       >
-                        {MUSCLE_GROUPS.filter((g) => g !== 'ALL').map((g) => (
-                          <option key={g} value={g}>{g}</option>
-                        ))}
-                      </select>
+                        Auto-Detect Timestamps
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAddMode('single')}
+                        className={`flex-1 py-1.5 rounded-full text-xs font-black ${
+                          addMode === 'single' ? 'bg-[#555555] text-white' : 'text-[#555555]'
+                        }`}
+                      >
+                        Single Clip (Manual)
+                      </button>
                     </div>
 
                     <div className="flex gap-2">
@@ -1093,6 +1214,7 @@
                             setNewVideoUrl('');
                             setNewStartSec(0);
                             setNewEndSec(0);
+                            setBulkNotice('');
                           }}
                           className="px-3 py-2 rounded-xl border border-brand-border text-xs font-bold text-[#767676] hover:text-[#555555]"
                         >
@@ -1101,75 +1223,136 @@
                       )}
                     </div>
 
-                    {previewParsed.videoId && (
-                      <div className="space-y-2.5 bg-brand-subtle p-2.5 rounded-xl border border-brand-border">
-                        <div className="aspect-video w-full rounded-lg overflow-hidden bg-black">
-                          <div id="custom-yt-player" className="w-full h-full"></div>
+                    {addMode === 'bulk' ? (
+                      <form onSubmit={handleAutoImportTimestamps} className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <label htmlFor="bulk-cat" className="text-[11px] font-bold text-[#555555]">
+                            Default Muscle Group (if no keyword matches):
+                          </label>
+                          <select
+                            id="bulk-cat"
+                            value={newCategory}
+                            onChange={(e) => setNewCategory(e.target.value)}
+                            className={`bg-white border border-brand-border rounded-xl px-2.5 py-1 text-xs font-bold text-[#555555] ${FOCUS_RING}`}
+                          >
+                            {MUSCLE_GROUPS.filter((g) => g !== 'ALL').map((g) => (
+                              <option key={g} value={g}>{g}</option>
+                            ))}
+                          </select>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <div className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-brand-border">
-                            <button
-                              type="button"
-                              onClick={handleGrabStartTimestamp}
-                              className={`px-3 py-1 bg-[#555555] text-white font-black text-[10px] rounded-full uppercase ${FOCUS_RING}`}
-                            >
-                              Grab Start
-                            </button>
-                            <div className="flex items-center gap-1 text-xs font-mono text-[#555555]">
-                              <input
-                                type="number"
-                                min="0"
-                                value={newStartSec}
-                                onChange={(e) => setNewStartSec(Math.max(0, Number(e.target.value) || 0))}
-                                className="w-14 bg-brand-subtle border border-brand-border rounded px-1 py-0.5 text-center text-xs text-[#555555]"
-                              />
-                              <span className="text-[10px] text-[#767676]">{formatSecToLabel(newStartSec)}</span>
-                            </div>
-                          </div>
 
-                          <div className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-brand-border">
-                            <button
-                              type="button"
-                              onClick={handleGrabEndTimestamp}
-                              className={`px-3 py-1 bg-white text-[#555555] border border-[#555555] font-black text-[10px] rounded-full uppercase ${FOCUS_RING}`}
-                            >
-                              Grab End
-                            </button>
-                            <div className="flex items-center gap-1 text-xs font-mono text-[#555555]">
-                              <input
-                                type="number"
-                                min="0"
-                                value={newEndSec}
-                                onChange={(e) => setNewEndSec(Math.max(0, Number(e.target.value) || 0))}
-                                className="w-14 bg-brand-subtle border border-brand-border rounded px-1 py-0.5 text-center text-xs text-[#555555]"
-                              />
-                              <span className="text-[10px] text-[#767676]">
-                                {newEndSec > newStartSec ? formatSecToLabel(newEndSec) : 'Optional'}
-                              </span>
+                        <textarea
+                          rows={5}
+                          required
+                          value={bulkText}
+                          onChange={(e) => setBulkText(e.target.value)}
+                          placeholder={`Paste YouTube description or chapter list here:\n00:45 Goblet Squat\n02:10 Single-Leg Press\n03:55 Glute Bridge`}
+                          className={`w-full bg-brand-subtle border border-brand-border rounded-xl p-3 text-xs font-mono text-[#555555] ${FOCUS_RING}`}
+                        />
+
+                        {bulkNotice && (
+                          <p className="text-xs font-bold text-[#555555] bg-brand-subtle px-3 py-2 rounded-xl border border-brand-border">
+                            {bulkNotice}
+                          </p>
+                        )}
+
+                        <button
+                          type="submit"
+                          className={`w-full py-3 bg-[#555555] hover:bg-[#444444] text-white font-black text-xs rounded-full uppercase tracking-wider ${FOCUS_RING}`}
+                        >
+                          Auto-Create Unique Exercises from Timestamps
+                        </button>
+                      </form>
+                    ) : (
+                      <form onSubmit={handleSaveCustomExercise} className="space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <input
+                            type="text"
+                            required
+                            placeholder="Exercise name (e.g., Single-Leg Squat)"
+                            value={newName}
+                            onChange={(e) => setNewName(e.target.value)}
+                            className={`bg-white border border-brand-border rounded-xl px-3 py-2 text-xs text-[#555555] ${FOCUS_RING}`}
+                          />
+                          <select
+                            value={newCategory}
+                            onChange={(e) => setNewCategory(e.target.value)}
+                            className={`bg-white border border-brand-border rounded-xl px-3 py-2 text-xs font-bold text-[#555555] ${FOCUS_RING}`}
+                          >
+                            {MUSCLE_GROUPS.filter((g) => g !== 'ALL').map((g) => (
+                              <option key={g} value={g}>{g}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {previewParsed.videoId && (
+                          <div className="space-y-2.5 bg-brand-subtle p-2.5 rounded-xl border border-brand-border">
+                            <div className="aspect-video w-full rounded-lg overflow-hidden bg-black">
+                              <div id="custom-yt-player" className="w-full h-full"></div>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <div className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-brand-border">
+                                <button
+                                  type="button"
+                                  onClick={handleGrabStartTimestamp}
+                                  className={`px-3 py-1 bg-[#555555] text-white font-black text-[10px] rounded-full uppercase ${FOCUS_RING}`}
+                                >
+                                  Grab Start
+                                </button>
+                                <div className="flex items-center gap-1 text-xs font-mono text-[#555555]">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={newStartSec}
+                                    onChange={(e) => setNewStartSec(Math.max(0, Number(e.target.value) || 0))}
+                                    className="w-14 bg-brand-subtle border border-brand-border rounded px-1 py-0.5 text-center text-xs text-[#555555]"
+                                  />
+                                  <span className="text-[10px] text-[#767676]">{formatSecToLabel(newStartSec)}</span>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-brand-border">
+                                <button
+                                  type="button"
+                                  onClick={handleGrabEndTimestamp}
+                                  className={`px-3 py-1 bg-white text-[#555555] border border-[#555555] font-black text-[10px] rounded-full uppercase ${FOCUS_RING}`}
+                                >
+                                  Grab End
+                                </button>
+                                <div className="flex items-center gap-1 text-xs font-mono text-[#555555]">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={newEndSec}
+                                    onChange={(e) => setNewEndSec(Math.max(0, Number(e.target.value) || 0))}
+                                    className="w-14 bg-brand-subtle border border-brand-border rounded px-1 py-0.5 text-center text-xs text-[#555555]"
+                                  />
+                                  <span className="text-[10px] text-[#767676]">
+                                    {newEndSec > newStartSec ? formatSecToLabel(newEndSec) : 'Optional'}
+                                  </span>
+                                </div>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        <p className="text-[10px] text-[#767676] px-1">
-                          Tip: After saving, this same video stays loaded and Start jumps to your previous End so you can quickly add multiple exercises from one video.
-                        </p>
-                      </div>
+                        )}
+
+                        <input
+                          type="text"
+                          placeholder="Equipment or quick form cue (optional)"
+                          value={newNotes}
+                          onChange={(e) => setNewNotes(e.target.value)}
+                          className={`w-full bg-white border border-brand-border rounded-xl px-3 py-2 text-xs text-[#555555] ${FOCUS_RING}`}
+                        />
+
+                        <button
+                          type="submit"
+                          className={`w-full py-3 bg-[#555555] hover:bg-[#444444] text-white font-black text-xs rounded-full uppercase tracking-wider ${FOCUS_RING}`}
+                        >
+                          Save Exercise Clip to Library
+                        </button>
+                      </form>
                     )}
-
-                    <input
-                      type="text"
-                      placeholder="Equipment or quick form cue (optional)"
-                      value={newNotes}
-                      onChange={(e) => setNewNotes(e.target.value)}
-                      className={`w-full bg-white border border-brand-border rounded-xl px-3 py-2 text-xs text-[#555555] ${FOCUS_RING}`}
-                    />
-
-                    <button
-                      type="submit"
-                      className={`w-full py-3 bg-[#555555] hover:bg-[#444444] text-white font-black text-xs rounded-full uppercase tracking-wider ${FOCUS_RING}`}
-                    >
-                      Save Exercise Clip to Library
-                    </button>
-                  </form>
+                  </div>
                 )}
               </section>
 
@@ -1217,7 +1400,7 @@
                 {filteredExercises.length === 0 ? (
                   <div className="text-center py-8 bg-brand-subtle rounded-xl border border-brand-border space-y-1">
                     <p className="text-xs font-bold text-[#555555]">No exercises saved yet.</p>
-                    <p className="text-[11px] text-[#767676]">Use the form above to add your own YouTube exercise clips.</p>
+                    <p className="text-[11px] text-[#767676]">Paste a YouTube timestamp list above to auto-build your library.</p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
@@ -1273,7 +1456,10 @@
                             <span className="text-xs font-bold line-clamp-2 block text-[#555555]">
                               {ex.name}
                             </span>
-                            <span className="text-[10px] text-[#767676] font-mono">{ex.timestampLabel}</span>
+                            <div className="flex items-center justify-between mt-0.5 text-[10px] text-[#767676] font-mono">
+                              <span>{ex.timestampLabel}</span>
+                              <span className="font-bold">{ex.category}</span>
+                            </div>
                           </div>
                         </div>
                       );
