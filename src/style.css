@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-base: #ffffff;
+  --color-brand-surface: #ffffff;
+  --color-brand-subtle: #f4f4f4;
+  --color-brand-border: #d4d4d4;
+  --color-brand-ink: #555555;
+  --color-brand-muted: #767676;
+  --color-brand-accent: #555555;
+  --font-sans: Inter, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+body {
+  background-color: #ffffff;
+  color: #555555;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
