@@ -352,6 +352,65 @@
       return match ? parseInt(match[1], 10) : 0;
     }
 
+    function readStoredArray(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return [];
+        const value = JSON.parse(raw);
+        return Array.isArray(value) ? value : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function normalizeExercises(value) {
+      if (!Array.isArray(value)) return [];
+      return value.filter((exercise) => (
+        exercise &&
+        typeof exercise === 'object' &&
+        typeof exercise.id === 'string' &&
+        typeof exercise.name === 'string' &&
+        exercise.name.trim()
+      )).map((exercise) => ({
+        ...exercise,
+        name: exercise.name.trim(),
+        category: typeof exercise.category === 'string' ? exercise.category : 'LEGS',
+        difficulty: typeof exercise.difficulty === 'string' ? exercise.difficulty : 'Custom',
+        equipment: typeof exercise.equipment === 'string' ? exercise.equipment : 'Gliding Board',
+        aliases: Array.isArray(exercise.aliases) ? exercise.aliases : [],
+        startSec: Math.max(0, Math.floor(Number(exercise.startSec) || 0)),
+        endSec: Number(exercise.endSec) > Math.max(0, Math.floor(Number(exercise.startSec) || 0))
+          ? Math.floor(Number(exercise.endSec))
+          : null,
+        timestampLabel: typeof exercise.timestampLabel === 'string' ? exercise.timestampLabel : '00:00',
+        videoUrl: typeof exercise.videoUrl === 'string' ? exercise.videoUrl : '',
+        description: typeof exercise.description === 'string' ? exercise.description : 'Custom gliding board exercise.',
+      }));
+    }
+
+    function normalizeHistory(value) {
+      if (!Array.isArray(value)) return [];
+      return value.filter((entry) => (
+        entry &&
+        typeof entry === 'object' &&
+        typeof entry.exercise === 'string' &&
+        entry.exercise.trim()
+      )).map((entry) => ({
+        ...entry,
+        id: Number.isFinite(Number(entry.id)) ? Number(entry.id) : Date.now(),
+        exerciseId: typeof entry.exerciseId === 'string' ? entry.exerciseId : '',
+        exercise: entry.exercise.trim(),
+        category: typeof entry.category === 'string' ? entry.category : 'LEGS',
+        setting: typeof entry.setting === 'string' ? entry.setting : '',
+        targetNote: typeof entry.targetNote === 'string' ? entry.targetNote : '',
+        rpeOutcome: ['easy', 'just_right', 'missed'].includes(entry.rpeOutcome)
+          ? entry.rpeOutcome
+          : 'just_right',
+        totalReps: Number.isFinite(Number(entry.totalReps)) ? Math.max(0, Number(entry.totalReps)) : 0,
+        loadLbs: Number.isFinite(Number(entry.loadLbs)) ? Math.max(0, Number(entry.loadLbs)) : 0,
+      }));
+    }
+
     function getDateGroupLabel(timestampMs) {
       if (!timestampMs) return 'Earlier';
       const now = new Date();
@@ -546,7 +605,12 @@
       });
 
       const [machineId, setMachineId] = useState(() => {
-        try { return localStorage.getItem('myorep-machine-id') || 'tg-fit-12'; } catch { return 'tg-fit-12'; }
+        try {
+          const savedId = localStorage.getItem('myorep-machine-id');
+          return GLIDER_MACHINES.some((machine) => machine.id === savedId) ? savedId : 'tg-fit-12';
+        } catch {
+          return 'tg-fit-12';
+        }
       });
       const [usePulleys, setUsePulleys] = useState(() => {
         try { return localStorage.getItem('myorep-use-pulleys') === 'true'; } catch { return false; }
@@ -565,12 +629,7 @@
       }, [usePulleys]);
 
       const [exercises, setExercises] = useState(() => {
-        try {
-          const raw = localStorage.getItem('myorep-custom-exercises');
-          return raw ? JSON.parse(raw) : [];
-        } catch {
-          return [];
-        }
+        return normalizeExercises(readStoredArray('myorep-custom-exercises'));
       });
 
       useEffect(() => {
@@ -619,12 +678,7 @@
       const lastTickSecRef = useRef(null);
 
       const [history, setHistory] = useState(() => {
-        try {
-          const raw = localStorage.getItem('myorep-history');
-          return raw ? JSON.parse(raw) : [];
-        } catch {
-          return [];
-        }
+        return normalizeHistory(readStoredArray('myorep-history'));
       });
       const [historyView, setHistoryView] = useState('date');
       const [historyMuscle, setHistoryMuscle] = useState('ALL');
@@ -930,6 +984,7 @@
       }, [activeMachine, parsedBodyWeight, selectedBand, usePulleys]);
 
       const handleSaveWorkout = () => {
+        if (!activeExercise.id || activeExercise.id === 'none') return;
         const rec = buildRecommendation(
           rpeOutcome,
           nextAction,
@@ -971,14 +1026,16 @@
         const fallback = exercises[0];
         const targetId = log.exerciseId || (exercises.find((e) => e.name === log.exercise) || fallback)?.id || '';
         setSelectedExerciseId(targetId);
-        if (log.machineId && GLIDER_MACHINES.some((m) => m.id === log.machineId)) {
-          setMachineId(log.machineId);
-        }
+
+        const targetMachine = GLIDER_MACHINES.find((m) => m.id === log.machineId) || activeMachine;
+        setMachineId(targetMachine.id);
         if (typeof log.usePulleys === 'boolean') setUsePulleys(log.usePulleys);
-        if (log.recommendedLevel) setTgLevel(log.recommendedLevel);
-        else if (log.tgLevel) setTgLevel(log.tgLevel);
-        if (log.recommendedBandId) setSelectedBand(log.recommendedBandId);
-        else if (log.bandId) setSelectedBand(log.bandId);
+
+        const savedLevel = log.recommendedLevel || log.tgLevel;
+        setTgLevel(Math.min(targetMachine.levels.length, Math.max(1, Number(savedLevel) || 1)));
+
+        const savedBandId = log.recommendedBandId || log.bandId || 'none';
+        setSelectedBand(BAND_OPTIONS.some((band) => band.id === savedBandId) ? savedBandId : 'none');
         resetSession();
         setActiveTab('load');
       };
@@ -1411,56 +1468,59 @@
                       return (
                         <div
                           key={ex.id}
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => handleSelectExercise(ex.id, true)}
-                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleSelectExercise(ex.id, true); }}
-                          className={`text-left rounded-2xl border-2 overflow-hidden p-2 flex flex-col justify-between transition-colors cursor-pointer bg-white ${FOCUS_RING} ${
+                          className={`relative text-left rounded-2xl border-2 overflow-hidden p-2 flex flex-col justify-between transition-colors bg-white ${
                             isSelected
                               ? 'border-[#555555] shadow-sm'
                               : 'border-brand-border hover:border-[#555555]'
                           }`}
                         >
-                          <div className="relative w-full rounded-xl overflow-hidden mb-2 bg-brand-subtle aspect-video">
-                            {thumbnailUrl ? (
-                              <img src={thumbnailUrl} alt="" className="w-full h-full object-cover" loading="lazy" />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-[#767676]">
-                                No Thumbnail
-                              </div>
-                            )}
-                            {lastExLog && (
-                              <span className="absolute top-1 left-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-white/95 border border-brand-border text-[#555555]">
-                                {lastExLog.rpeOutcome === 'easy'
-                                  ? `▲ L${lastExLog.recommendedLevel || lastExLog.tgLevel}`
-                                  : lastExLog.rpeOutcome === 'missed'
-                                  ? `▼ L${lastExLog.recommendedLevel || lastExLog.tgLevel}`
-                                  : `● L${lastExLog.recommendedLevel || lastExLog.tgLevel}`}
-                              </span>
-                            )}
-                            {!lastExLog && completedExerciseIds.has(ex.id) && (
-                              <span className="absolute top-1 left-1 bg-[#555555] text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
-                                ✓ Logged
-                              </span>
-                            )}
-                            <button
-                              type="button"
-                              aria-label={`Delete ${ex.name}`}
-                              onClick={(e) => handleDeleteExercise(ex.id, e)}
-                              className="absolute top-1 right-1 bg-white/90 text-[#555555] hover:text-rose-600 text-[10px] font-bold w-6 h-6 rounded-full flex items-center justify-center border border-brand-border"
-                            >
-                              ✕
-                            </button>
-                          </div>
-                          <div>
-                            <span className="text-xs font-bold line-clamp-2 block text-[#555555]">
-                              {ex.name}
-                            </span>
-                            <div className="flex items-center justify-between mt-0.5 text-[10px] text-[#767676] font-mono">
-                              <span>{ex.timestampLabel}</span>
-                              <span className="font-bold">{ex.category}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectExercise(ex.id, true)}
+                            aria-pressed={isSelected}
+                            className={`w-full h-full text-left rounded-xl ${FOCUS_RING}`}
+                          >
+                            <div className="relative w-full rounded-xl overflow-hidden mb-2 bg-brand-subtle aspect-video">
+                              {thumbnailUrl ? (
+                                <img src={thumbnailUrl} alt="" className="w-full h-full object-cover" loading="lazy" />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-[#767676]">
+                                  No Thumbnail
+                                </div>
+                              )}
+                              {lastExLog && (
+                                <span className="absolute top-1 left-1 px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-white/95 border border-brand-border text-[#555555]">
+                                  {lastExLog.rpeOutcome === 'easy'
+                                    ? `▲ L${lastExLog.recommendedLevel || lastExLog.tgLevel}`
+                                    : lastExLog.rpeOutcome === 'missed'
+                                    ? `▼ L${lastExLog.recommendedLevel || lastExLog.tgLevel}`
+                                    : `● L${lastExLog.recommendedLevel || lastExLog.tgLevel}`}
+                                </span>
+                              )}
+                              {!lastExLog && completedExerciseIds.has(ex.id) && (
+                                <span className="absolute top-1 left-1 bg-[#555555] text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
+                                  ✓ Logged
+                                </span>
+                              )}
                             </div>
-                          </div>
+                            <div>
+                              <span className="text-xs font-bold line-clamp-2 block text-[#555555]">
+                                {ex.name}
+                              </span>
+                              <div className="flex items-center justify-between mt-0.5 text-[10px] text-[#767676] font-mono">
+                                <span>{ex.timestampLabel}</span>
+                                <span className="font-bold">{ex.category}</span>
+                              </div>
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete ${ex.name}`}
+                            onClick={(e) => handleDeleteExercise(ex.id, e)}
+                            className="absolute top-3 right-3 z-10 bg-white/90 text-[#555555] hover:text-rose-600 text-[10px] font-bold w-6 h-6 rounded-full flex items-center justify-center border border-brand-border"
+                          >
+                            ✕
+                          </button>
                         </div>
                       );
                     })}
@@ -1631,7 +1691,11 @@
                         inputMode="numeric"
                         value={userBodyWeightStr}
                         onChange={(e) => {
-                          if (e.target.value === '' || /^\d*$/.test(e.target.value)) setUserBodyWeightStr(e.target.value);
+                          if (e.target.value === '') {
+                            setUserBodyWeightStr('');
+                          } else if (/^\d*$/.test(e.target.value)) {
+                            setUserBodyWeightStr(String(Math.min(1000, Number(e.target.value))));
+                          }
                         }}
                         className={`w-16 bg-white border border-brand-border text-center rounded-lg text-xs font-mono font-bold text-[#555555] p-1 ${FOCUS_RING}`}
                       />
@@ -1828,7 +1892,7 @@
                       max="30"
                       value={activationReps}
                       disabled={activationDone}
-                      onChange={(e) => setActivationReps(Math.max(1, Number(e.target.value) || 1))}
+                      onChange={(e) => setActivationReps(Math.min(30, Math.max(1, Number(e.target.value) || 1)))}
                       className={`w-24 bg-transparent text-center font-black text-5xl text-[#555555] disabled:opacity-50 focus:outline-none`}
                     />
                     <span className="text-[11px] font-bold uppercase tracking-widest text-[#767676] mt-1">
@@ -2099,7 +2163,8 @@
                     <button
                       type="button"
                       onClick={handleSaveWorkout}
-                      className={`w-full py-3.5 bg-[#555555] hover:bg-[#444444] text-white font-black text-xs rounded-full uppercase tracking-wider shadow-sm ${FOCUS_RING}`}
+                      disabled={!activeExercise.id || activeExercise.id === 'none'}
+                      className={`w-full py-3.5 bg-[#555555] hover:bg-[#444444] disabled:cursor-not-allowed disabled:opacity-50 text-white font-black text-xs rounded-full uppercase tracking-wider shadow-sm ${FOCUS_RING}`}
                     >
                       Save Round & View History ➔
                     </button>
