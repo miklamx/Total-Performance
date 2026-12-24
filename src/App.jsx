@@ -360,6 +360,26 @@ function normalizeExercises(value) {
   }));
 }
 
+function makeUniqueExerciseName(name, existingNames) {
+  let uniqueName = name;
+  let suffix = 2;
+  while (existingNames.has(uniqueName.toLowerCase())) {
+    uniqueName = `${name} (${suffix++})`;
+  }
+  existingNames.add(uniqueName.toLowerCase());
+  return uniqueName;
+}
+
+function exerciseClipKey(exercise) {
+  const { videoId } = parseYouTubeUrl(exercise.videoUrl);
+  const source = videoId
+    ? `youtube:${videoId}`
+    : exercise.videoUrl
+    ? `url:${exercise.videoUrl.toLowerCase().split(/[?#]/, 1)[0]}`
+    : `name:${exercise.name.toLowerCase()}`;
+  return `${source}|${exercise.startSec}|${exercise.endSec ?? ''}`;
+}
+
 function normalizeHistory(value) {
   if (!Array.isArray(value)) return [];
   return value.filter((entry) => (
@@ -603,6 +623,10 @@ function App() {
   const [exercises, setExercises] = useState(() => {
     return normalizeExercises(readStoredArray('myorep-custom-exercises'));
   });
+  const exercisesRef = useRef(exercises);
+  exercisesRef.current = exercises;
+  const [libraryTransferNotice, setLibraryTransferNotice] = useState('');
+  const importFileRef = useRef(null);
 
   useEffect(() => {
     try { localStorage.setItem('myorep-custom-exercises', JSON.stringify(exercises)); } catch {}
@@ -1016,6 +1040,110 @@ function App() {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportExercises = () => {
+    const library = {
+      format: 'glidetrack-exercise-library',
+      version: 1,
+      exercises,
+    };
+    const blob = new Blob([JSON.stringify(library, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `glidetrack-exercises-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setLibraryTransferNotice(`Downloaded ${exercises.length} exercise${exercises.length === 1 ? '' : 's'}. Move this file to your phone, then choose Import Library.`);
+  };
+
+  const handleImportExercises = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error('That file is too large. Choose a GlideTrack library file under 5 MB.');
+      }
+
+      const library = JSON.parse(await file.text());
+      if (
+        library?.format !== 'glidetrack-exercise-library' ||
+        library.version !== 1 ||
+        !Array.isArray(library.exercises) ||
+        library.exercises.length > 1000
+      ) {
+        throw new Error('That file is not a supported GlideTrack exercise library.');
+      }
+
+      const imported = normalizeExercises(library.exercises);
+      if (imported.length !== library.exercises.length) {
+        throw new Error('The library file contains an invalid exercise. Your current library was not changed.');
+      }
+
+      const merged = [...exercisesRef.current];
+      const existingNames = new Set(merged.map((exercise) => exercise.name.toLowerCase()));
+      const importedClips = new Set(merged.map(exerciseClipKey));
+      const existingIds = new Set(merged.map((exercise) => exercise.id));
+      let added = 0;
+      let skipped = 0;
+
+      imported.forEach((exercise, index) => {
+        if (exercise.videoUrl) {
+          let parsedUrl;
+          try {
+            parsedUrl = new URL(exercise.videoUrl);
+          } catch {
+            throw new Error('The library file contains an invalid video link. Your current library was not changed.');
+          }
+          if (parsedUrl.protocol !== 'https:') {
+            throw new Error('The library file contains an unsafe video link. Your current library was not changed.');
+          }
+        }
+
+        const clipKey = exerciseClipKey(exercise);
+        if (importedClips.has(clipKey)) {
+          skipped += 1;
+          return;
+        }
+        importedClips.add(clipKey);
+
+        let id = exercise.id;
+        let idSuffix = 1;
+        while (existingIds.has(id)) {
+          id = `import-${Date.now()}-${index}-${idSuffix++}`;
+        }
+        existingIds.add(id);
+        merged.push({
+          ...exercise,
+          id,
+          name: makeUniqueExerciseName(exercise.name, existingNames),
+        });
+        added += 1;
+      });
+
+      setExercises(merged);
+      if (exercisesRef.current.length === 0 && merged.length > 0) {
+        setSelectedExerciseId(merged[0].id);
+      }
+      setLibraryTransferNotice(
+        added === 0
+          ? `No new exercises added; ${skipped} duplicate${skipped === 1 ? '' : 's'} already in your library.`
+          : `Imported ${added} exercise${added === 1 ? '' : 's'}${skipped ? `; skipped ${skipped} duplicate${skipped === 1 ? '' : 's'}` : ''}.`
+      );
+    } catch (error) {
+      const message = error instanceof SyntaxError
+        ? 'This file is not valid JSON. Your current library was not changed.'
+        : error instanceof Error
+        ? error.message
+        : 'Could not import this file. Your current library was not changed.';
+      setLibraryTransferNotice(message);
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   const stats = useMemo(() => {
     const weekAgo = Date.now() - 7 * 86400000;
     const reps7d = history
@@ -1182,22 +1310,57 @@ function App() {
       {activeTab === 'pick' && (
         <main className="space-y-4">
           <section className="bg-white p-4 rounded-2xl border border-brand-border space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <h2 className="text-xs font-bold text-[#555555] uppercase tracking-wider">
                 Custom YouTube Exercises ({exercises.length})
               </h2>
-              <button
-                type="button"
-                onClick={() => setShowAddForm((prev) => !prev)}
-                className={`px-4 py-1.5 rounded-full text-xs font-black uppercase ${FOCUS_RING} ${
-                  showAddForm
-                    ? 'bg-brand-subtle text-[#555555] border border-brand-border'
-                    : 'bg-[#555555] text-white'
-                }`}
-              >
-                {showAddForm ? 'Close Form' : '+ Add YouTube Link'}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  ref={importFileRef}
+                  type="file"
+                  accept=".json,application/json"
+                  aria-label="Choose a GlideTrack exercise library file"
+                  onChange={handleImportExercises}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => importFileRef.current?.click()}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold border border-brand-border bg-white text-[#555555] ${FOCUS_RING}`}
+                >
+                  Import Library
+                </button>
+                {exercises.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleExportExercises}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold border border-brand-border bg-brand-subtle text-[#555555] ${FOCUS_RING}`}
+                  >
+                    Export Library
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowAddForm((prev) => !prev)}
+                  className={`px-4 py-1.5 rounded-full text-xs font-black uppercase ${FOCUS_RING} ${
+                    showAddForm
+                      ? 'bg-brand-subtle text-[#555555] border border-brand-border'
+                      : 'bg-[#555555] text-white'
+                  }`}
+                >
+                  {showAddForm ? 'Close Form' : '+ Add YouTube Link'}
+                </button>
+              </div>
             </div>
+
+            {libraryTransferNotice && (
+              <p role="status" aria-live="polite" className="text-xs text-[#555555] bg-brand-subtle px-3 py-2 rounded-xl border border-brand-border">
+                {libraryTransferNotice}
+              </p>
+            )}
+            <p className="text-[10px] text-[#767676]">
+              Move your links between devices with Export Library and Import Library. Imports add to your current list.
+            </p>
 
             {showAddForm && (
               <div className="space-y-3 pt-3 border-t border-brand-border">
